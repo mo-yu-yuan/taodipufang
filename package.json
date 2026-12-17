@@ -5,6 +5,10 @@
   "description": "陶笛谱坊：简谱 → 十二孔陶笛谱，内置 Dolce 离线识谱",
   "author": "陶笛谱坊",
   "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mo-yu-yuan/taodipufang.git"
+  },
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
