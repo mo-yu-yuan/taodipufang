@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>陶笛谱坊 · 图标画板</title>
+<link rel="icon" type="image/png" href="appicon.png">
+<style>
+  :root{--bg:#eceef1;--panel:#fff;--ink:#1d2125;--muted:#6b7280;--line:#d8dce1;--soft:#f3f4f6;--accent:#b45309;--field:#fff;color-scheme:light}
+  html[data-theme=dark]{--bg:#0e1116;--panel:#171b22;--ink:#e7eaf0;--muted:#9aa6b5;--line:#303947;--soft:#222a36;--accent:#df9145;--field:#222a36;color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;height:100vh;overflow:hidden}
+  aside{width:330px;min-width:330px;background:var(--panel);border-right:1px solid var(--line);padding:16px;overflow-y:auto}
+  h1{font-size:16px;margin:0 0 10px}
+  h2{font-size:12.5px;color:var(--muted);margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+  h2:first-of-type{border-top:none;margin-top:6px}
+  button{font:inherit;font-size:12.5px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer;margin:0 4px 6px 0}
+  button:hover{background:var(--soft)}
+  button.on,button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  html[data-theme=dark] button.on,html[data-theme=dark] button.primary{color:#1b1307}
+  select{font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+  label{display:block;font-size:12px;color:var(--muted);margin:6px 0}
+  input[type=range]{width:100%}
+  main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+  svg#board{background:#fff;box-shadow:0 6px 26px rgba(20,25,35,.14);width:min(100%,900px);height:auto;touch-action:none;cursor:crosshair}
+  #status{font-size:12px;color:#0b7a4b;margin-top:8px;line-height:1.6;min-height:18px;word-break:break-all}
+  html[data-theme=dark] #status{color:#7dd3a8}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.7}
+  .row{display:flex;flex-wrap:wrap;gap:4px}
+</style>
+</head>
+<body>
+
+<aside>
+  <h1>十二孔陶笛图标画板</h1>
+  <p class="hint">先用「载入默认图标」或「清空」再画；可上传指法表当底图描。保存后会立即用于主窗口的谱面。</p>
+
+  <h2>① 背景图（可选）</h2>
+  <input type="file" id="bgFile" accept="image/*">
+  <label>透明度 <input type="range" id="bgOpacity" min="0" max="1" step="0.05" value="0.45"></label>
+  <label>缩放 <input type="range" id="bgScale" min="0.3" max="3" step="0.05" value="1"></label>
+  <label>左右 <input type="range" id="bgX" min="-300" max="300" step="1" value="0"></label>
+  <label>上下 <input type="range" id="bgY" min="-250" max="250" step="1" value="0"></label>
+
+  <h2>② 画</h2>
+  <div class="row" id="modeBtns">
+    <button data-mode="outline" class="on">点着画轮廓</button>
+    <button data-mode="free">自由画</button>
+    <button data-mode="hole">放孔位</button>
+    <button data-mode="move">拖动</button>
+  </div>
+  <label>当前孔位
+    <select id="holeSel">
+      <option value="LI">LI 左手食指</option>
+      <option value="LM">LM 左手中指</option>
+      <option value="LR">LR 左手无名</option>
+      <option value="LP">LP 左手小指</option>
+      <option value="RI">RI 右手食指</option>
+      <option value="RM">RM 右手中指</option>
+      <option value="RR">RR 右手无名</option>
+      <option value="RP">RP 右手小指</option>
+      <option value="LS">LS 左副孔</option>
+      <option value="RS">RS 右副孔</option>
+      <option value="LT">LT 左拇指</option>
+      <option value="RT">RT 右拇指</option>
+    </select>
+  </label>
+  <div class="row">
+    <button id="closeOutline">闭合轮廓</button>
+    <button id="undo">撤销</button>
+    <button id="clearOutline">清空轮廓</button>
+    <button id="clearHoles">清空孔位</button>
+  </div>
+
+  <h2>③ 完成</h2>
+  <div class="row">
+    <button id="save" class="primary">保存到软件</button>
+    <button id="download">导出图标 JSON</button>
+    <button id="loadDefault">载入默认图标</button>
+  </div>
+  <p id="status"></p>
+
+  <p class="hint" style="margin-top:14px">
+    轮廓：点着加顶点，最后点“闭合轮廓”；也可“自由画”按住拖。<br>
+    孔位：先选是哪个孔，再在图上点位置。<br>
+    拖动：可拖孔，也可拖轮廓顶点。<br>
+    保存到软件后，切回主窗口时每个数字下面就会用你画的图；导出 JSON 会先询问保存位置。
+  </p>
+</aside>
+
+<main>
+  <svg id="board" viewBox="0 0 600 450" xmlns="http://www.w3.org/2000/svg">
+    <image id="bg" preserveAspectRatio="xMidYMid meet" opacity="0.45" style="pointer-events:none"></image>
+    <path id="outlinePath" fill="#fafafa" stroke="#111" stroke-width="4" stroke-linejoin="round"></path>
+    <g id="pointsG"></g>
+    <g id="holesG"></g>
+  </svg>
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const webStorage = window.localStorage;
+const appStorage = (window.ocarinaStore && window.ocarinaStore.available) ? window.ocarinaStore : {
+  getItem(k){ try{ return webStorage.getItem(k); }catch(e){ return null; } },
+  setItem(k, v){ try{ webStorage.setItem(k, v); }catch(e){} }
+};
+let appSettings = {};
+function readThemeSettings(){
+  try {
+    const o = JSON.parse(appStorage.getItem('ocarina12.settings.v1') || '{}');
+    appSettings = o && typeof o === 'object' ? o : {};
+  } catch(e){ appSettings = {}; }
+}
+function applyDrawTheme(){
+  readThemeSettings();
+  const mode = (appSettings.theme === 'light' || appSettings.theme === 'dark' || appSettings.theme === 'system') ? appSettings.theme : 'system';
+  const actual = mode === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;
+  document.documentElement.dataset.theme = actual;
+  if (actual === 'light') document.documentElement.style.setProperty('--bg', /^#[0-9a-fA-F]{6}$/.test(appSettings.lightBg || '') ? appSettings.lightBg : '#eceef1');
+  else document.documentElement.style.removeProperty('--bg');
+  try { if (window.ocarinaDesktop && window.ocarinaDesktop.setTheme) window.ocarinaDesktop.setTheme(mode); } catch(e){}
+}
+applyDrawTheme();
+window.addEventListener('focus', applyDrawTheme);
+try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((appSettings.theme || 'system') === 'system') applyDrawTheme(); }); } catch(e){}
+const board = $('board');
+const W = 600, H = 450;
+
+let mode = 'outline';
+let points = [];          // 轮廓顶点
+let closedShape = false;
+let holes = {};           // id -> [x,y]
+let currentHole = 'LI';
+let history = [];
+let bgState = { x: 0, y: 0, scale: 1, opacity: 0.45, src: null };
+
+const DEFAULT_PATH = 'M260.7 270.3 L272.9 267.7 L278.3 262.3 L278.8 245.8 L277.2 231.9 L271.3 206.9 L274 186.6 L279.9 174.3 L291.6 160.5 L303.3 138.6 L323.1 118.3 L341.7 99.7 L360.4 85.3 L378 66.1 L395.1 53.8 L399.9 44.2 L395.1 40.5 L386.5 39.4 L366.3 42.6 L341.7 49 L315.6 59.7 L279.3 74.6 L256.4 87.4 L223.3 103.4 L187.6 123.1 L167.9 137.5 L148.7 151.4 L135.3 164.7 L120.9 179.1 L114.5 196.2 L120.4 210.1 L130.5 217.5 L143.9 216.5 L155.1 215.4 L173.7 215.9 L193.5 217 L207.9 222.3 L218.5 226.6 L228.1 234.1 L236.1 245.3 L244.7 257 L250.5 264.5 Z';
+const DEFAULT_HOLES = {
+  LI:[149.7,189.3], LM:[184.4,168.5], LR:[215.9,146.1], LP:[239.3,122.1],
+  RI:[274,137.5], RM:[322.5,86.3], RR:[296.4,110.9], RP:[350.3,70.9],
+  LS:[202.5,192.5], RS:[276.1,93.3], LT:[199.3,252.2], RT:[306,202.6]
+};
+const ORDER = ['LI','LM','LR','LP','RI','RM','RR','RP','LS','RS','LT','RT'];
+
+function snapshot(){
+  history.push(JSON.parse(JSON.stringify({ points, closedShape, holes })));
+  if (history.length > 80) history.shift();
+}
+
+function toSvg(e){
+  const r = board.getBoundingClientRect();
+  return [
+    Math.round((e.clientX - r.left) / r.width * W * 10) / 10,
+    Math.round((e.clientY - r.top) / r.height * H * 10) / 10
+  ];
+}
+
+function pathD(){
+  if (!points.length) return '';
+  let d = 'M' + points[0][0] + ' ' + points[0][1];
+  for (let i = 1; i < points.length; i++) d += ' L' + points[i][0] + ' ' + points[i][1];
+  if (closedShape) d += ' Z';
+  return d;
+}
+
+function draw(){
+  $('outlinePath').setAttribute('d', pathD());
+  $('pointsG').innerHTML = points.map(([x,y]) =>
+    `<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#b45309" stroke-width="2"/>`).join('');
+  $('holesG').innerHTML = ORDER.filter(id => holes[id]).map(id => {
+    const [x,y] = holes[id];
+    const small = id === 'LS' || id === 'RS';
+    const r = small ? 9 : 13;
+    return `<g data-hole="${id}">
+      <circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#111" stroke-width="3"/>
+      <text x="${x + r + 4}" y="${y - 10}" font-size="13" font-family="Arial" fill="#b45309">${id}</text>
+    </g>`;
+  }).join('');
+  const bg = $('bg');
+  if (bgState.src){
+    const img = bg.__img;
+    const w = W * bgState.scale;
+    const h = w * (img ? img.naturalHeight : H) / (img ? img.naturalWidth : W);
+    bg.setAttribute('href', bgState.src);
+    bg.setAttribute('x', bgState.x + W / 2 - w / 2);
+    bg.setAttribute('y', bgState.y + H / 2 - h / 2);
+    bg.setAttribute('width', w);
+    bg.setAttribute('height', h);
+    bg.setAttribute('opacity', bgState.opacity);
+  } else {
+    bg.removeAttribute('href');
+  }
+}
+
+$('modeBtns').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]');
+  if (!b) return;
+  mode = b.dataset.mode;
+  [...$('modeBtns').children].forEach(x => x.classList.toggle('on', x === b));
+});
+
+let drawing = false, dragTarget = null;
+
+board.addEventListener('pointerdown', e => {
+  const p = toSvg(e);
+  if (mode === 'outline'){
+    if (closedShape){ $('status').textContent = '轮廓已闭合，要加顶点请先“清空轮廓”。'; return; }
+    snapshot(); points.push(p); draw();
+  } else if (mode === 'free'){
+    snapshot(); points = [p]; closedShape = false; drawing = true; draw();
+  } else if (mode === 'hole'){
+    snapshot(); holes[currentHole] = p;
+    const next = ORDER.find(id => !holes[id]);
+    if (next){ currentHole = next; $('holeSel').value = next; }
+    draw();
+  } else if (mode === 'move'){
+    const g = e.target.closest('[data-hole]');
+    if (g){ snapshot(); dragTarget = { type: 'hole', id: g.dataset.hole }; return; }
+    const hit = points.findIndex(([x,y]) => Math.hypot(x - p[0], y - p[1]) < 10);
+    if (hit >= 0){ snapshot(); dragTarget = { type: 'point', index: hit }; }
+  }
+});
+
+board.addEventListener('pointermove', e => {
+  if (!drawing && !dragTarget) return;
+  const p = toSvg(e);
+  if (drawing){
+    const last = points[points.length - 1];
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 3) points.push(p);
+    draw();
+  } else if (dragTarget.type === 'hole'){
+    holes[dragTarget.id] = p; draw();
+  } else if (dragTarget.type === 'point'){
+    points[dragTarget.index] = p; draw();
+  }
+});
+
+window.addEventListener('pointerup', () => { drawing = false; dragTarget = null; });
+
+$('closeOutline').addEventListener('click', () => {
+  if (points.length >= 3){ closedShape = true; draw(); }
+});
+$('undo').addEventListener('click', () => {
+  const h = history.pop();
+  if (!h) return;
+  points = h.points; closedShape = h.closedShape; holes = h.holes; draw();
+});
+$('clearOutline').addEventListener('click', () => { snapshot(); points = []; closedShape = false; draw(); });
+$('clearHoles').addEventListener('click', () => { snapshot(); holes = {}; draw(); });
+$('holeSel').addEventListener('change', e => { currentHole = e.target.value; });
+
+$('bgFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      bgState.src = reader.result;
+      $('bg').__img = img;
+      draw();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+['bgOpacity','bgScale','bgX','bgY'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    bgState.opacity = +$('bgOpacity').value;
+    bgState.scale = +$('bgScale').value;
+    bgState.x = +$('bgX').value;
+    bgState.y = +$('bgY').value;
+    draw();
+  });
+});
+
+/* 把默认路径采样成可拖的顶点 */
+function samplePath(d, n){
+  const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  tmp.setAttribute('d', d);
+  tmp.setAttribute('fill', 'none');
+  tmp.setAttribute('stroke', 'none');
+  board.appendChild(tmp);
+  const len = tmp.getTotalLength();
+  const pts = [];
+  for (let i = 0; i < n; i++){
+    const p = tmp.getPointAtLength(len * i / n);
+    pts.push([Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]);
+  }
+  tmp.remove();
+  return pts;
+}
+
+function loadDefault(){
+  snapshot();
+  const k = 1;
+  const scaled = DEFAULT_PATH.replace(/-?\d+(\.\d+)?/g, m => (parseFloat(m) * k).toFixed(1));
+  points = samplePath(scaled, 36);
+  closedShape = true;
+  holes = {};
+  for (const id in DEFAULT_HOLES) holes[id] = [DEFAULT_HOLES[id][0] * k, DEFAULT_HOLES[id][1] * k];
+  draw();
+}
+
+$('loadDefault').addEventListener('click', loadDefault);
+
+function buildData(){
+  return { w: W, h: H, body: pathD(), holes, r: 13, rs: 9 };
+}
+
+$('save').addEventListener('click', () => {
+  const data = buildData();
+  if (!data.body || Object.keys(data.holes).length < 12){
+    $('status').textContent = '还没画完：需要闭合的轮廓 + 12 个孔位都放好。';
+    return;
+  }
+  try{
+    appStorage.setItem('ocarina12.icon.v1', JSON.stringify(data));
+    $('status').textContent = '已保存到软件。回到主窗口即可看到新图标。';
+  }catch(err){
+    $('status').textContent = '保存失败：' + err.message;
+  }
+});
+
+$('download').addEventListener('click', async () => {
+  const data = buildData();
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  try {
+    if (window.ocarinaDesktop && typeof window.ocarinaDesktop.chooseExportFile === 'function'){
+      const chosen = await window.ocarinaDesktop.chooseExportFile({
+        fileName: 'ocarina-icon.json',
+        title: '导出图标 JSON',
+        filters: [{ name: 'JSON 文件', extensions: ['json'] }]
+      });
+      if (!chosen){ $('status').textContent = '已取消导出。'; return; }
+      const saved = await window.ocarinaDesktop.writeExportFile(chosen, await blob.arrayBuffer());
+      $('status').textContent = '导出 图标 JSON 到 ' + saved + ' 成功';
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ocarina-icon.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      $('status').textContent = '导出图标 JSON 已开始下载：ocarina-icon.json';
+    }
+  } catch(err){
+    $('status').textContent = '导出失败：' + (err && err.message ? err.message : err);
+  }
+});
+
+loadDefault();
+$('status').textContent = '已载入默认图标：可拖动孔位/顶点；重画请点“清空轮廓”。';
+})();
+</script>
+</body>
+</html>

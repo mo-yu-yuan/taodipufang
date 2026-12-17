@@ -1,0 +1,84 @@
+{
+  "name": "taodipufang",
+  "version": "1.0.0",
+  "private": true,
+  "description": "陶笛谱坊：简谱 → 十二孔陶笛谱，内置 Dolce 离线识谱",
+  "author": "陶笛谱坊",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "smoke": "electron . --smoke-test"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.taodipufang.desktop",
+    "productName": "陶笛谱坊",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "dist",
+      "buildResources": "desktop/assets"
+    },
+    "files": [
+      "index.html",
+      "draw.html",
+      "ocarina-fingering.json",
+      "ocarina-icon.json",
+      "appicon.png",
+      "README.md",
+      "THIRD_PARTY_NOTICES.md",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "tools/dolce",
+        "to": "tools/dolce"
+      }
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "executableName": "Taodipufang",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/assets/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "陶笛谱坊-${version}-安装版.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "陶笛谱坊",
+      "uninstallDisplayName": "陶笛谱坊",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "installerIcon": "desktop/assets/icon.ico",
+      "uninstallerIcon": "desktop/assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "陶笛谱坊-${version}-便携版.${ext}"
+    }
+  }
+}

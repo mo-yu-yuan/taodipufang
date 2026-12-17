@@ -1,0 +1,3267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>陶笛谱坊 · 简谱 → 十二孔陶笛谱</title>
+<link rel="icon" type="image/png" href="appicon.png">
+<style>
+  :root{
+    --bg:#eceef1; --panel:#ffffff; --ink:#1d2125; --muted:#6b7280;
+    --line:#d8dce1; --accent:#b45309; --warn:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  ::selection{background:#cfe3ff; color:#111}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink);
+    display:flex; height:100vh; overflow:hidden;
+  }
+  #panel{
+    width:400px; min-width:260px; max-width:calc(100vw - 320px); flex:0 0 auto; height:100%; overflow-y:auto;
+    background:var(--panel);
+    padding:16px 16px 40px;
+  }
+  #panelResizer{flex:0 0 7px; width:7px; cursor:col-resize; touch-action:none; position:relative; background:#f7f8fa; border-right:1px solid var(--line)}
+  #panelResizer::before{content:''; position:absolute; left:2px; top:50%; width:3px; height:48px; border-radius:2px; background:#c7ccd3; transform:translateY(-50%); transition:background .12s,height .12s}
+  #panelResizer:hover::before,#panelResizer:focus-visible::before,body.resizing-panel #panelResizer::before{background:var(--accent); height:80px}
+  #panelResizer:focus-visible{outline:none}
+  body.resizing-panel{cursor:col-resize; user-select:none}
+  #panel h1{font-size:16px; margin:0 0 4px}
+  .sub{font-size:12px; color:var(--muted); line-height:1.6; margin:0 0 12px}
+  .src-zoom{display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:0 0 6px; font-size:11px; color:#6b7280}
+  .src-zoom .label{font-size:11.5px; font-weight:600; color:#4b5563; margin-right:2px}
+  .src-zoom button{padding:3px 7px; font-size:11.5px; min-width:26px}
+  .src-zoom .hint{margin-left:auto; color:#9aa1a9; white-space:nowrap}
+  textarea{
+    width:100%; height:290px; resize:vertical;
+    font-family:"Cascadia Mono",Consolas,"Courier New",monospace;
+    font-size:13px; line-height:1.75; padding:10px 12px;
+    border:1px solid var(--line); border-radius:8px; outline:none;
+    background:#fbfbfc; color:#111; caret-color:#111; white-space:pre; tab-size:2;
+  }
+  textarea:focus{border-color:#9aa3ad; box-shadow:0 0 0 3px rgba(0,0,0,.04)}
+  .row{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center}
+  button{
+    font:inherit; font-size:13px; padding:7px 13px; border-radius:7px;
+    border:1px solid var(--line); background:#fff; color:var(--ink);
+    cursor:pointer; transition:.12s;
+  }
+  button:hover{background:#f3f4f6}
+  button:disabled{opacity:.45; cursor:default}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  button.primary:hover{filter:brightness(1.08)}
+  select{
+    font:inherit; font-size:13px; padding:6px 8px; border-radius:7px;
+    border:1px solid var(--line); background:#fff; color:var(--ink);
+  }
+  .field{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:12.5px; color:#374151}
+  #warnings{margin-top:14px; font-size:12px; line-height:1.65; color:var(--warn)}
+  #warnings div{padding:5px 8px; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; margin-bottom:5px}
+  #warnings .warn-click{cursor:pointer}
+  #warnings .warn-click:hover{background:#fee2e2}
+  .measure-hit{pointer-events:none}
+  #info{margin-top:12px; font-size:12px; color:var(--muted); line-height:1.7}
+  #info b{color:var(--ink); font-weight:600}
+  .drop-hint{margin-top:6px; font-size:11.5px; line-height:1.65; color:#7b8491}
+  .margin-grid{display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; margin-top:12px; font-size:12px; color:#374151}
+  .margin-grid .mg-title{width:100%; font-size:12px; color:#374151}
+  .margin-grid label{display:flex; align-items:center; gap:3px}
+  .margin-grid input{width:47px; font:inherit; font-size:12px; padding:4px 4px; border:1px solid var(--line); border-radius:5px; background:#fff; color:var(--ink)}
+  .margin-grid button{padding:4px 8px; font-size:11.5px}
+  #ocrQueueWrap{margin-top:9px; border:1px solid var(--line); border-radius:10px; background:#fafbfc; padding:9px 10px}
+  #ocrQueueWrap[hidden]{display:none}
+  .ocr-qhead{display:flex; align-items:baseline; gap:6px; font-size:12px; color:#374151; margin-bottom:6px}
+  .ocr-qhead .ocr-tip{margin-left:auto; font-size:10.5px; color:#9aa1a9}
+  .ocr-qhead button{padding:2px 7px; font-size:11px; margin-left:4px}
+  #ocrQueue{display:flex; flex-direction:column; gap:6px; max-height:340px; overflow:auto; padding:1px}
+  .ocr-item{display:flex; align-items:center; gap:7px; padding:5px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); cursor:default}
+  .ocr-item:hover{border-color:#c7ccd3}
+  .ocr-item.dragging{opacity:.4}
+  .ocr-item.ocr-over{border-color:var(--accent); background:#fff7ed}
+  .ocr-num{width:14px; flex:0 0 14px; text-align:right; font:600 11px Arial; color:#6b7280}
+  .ocr-thumb{width:52px; height:68px; flex:0 0 52px; border-radius:4px; background:#f1f3f5; display:flex; align-items:center; justify-content:center; overflow:hidden; color:#6b7280; font-size:10px}
+  .ocr-thumb img{width:100%; height:100%; object-fit:contain; background:#fff; display:block}
+  .ocr-meta{flex:1; min-width:0}
+  .ocr-name{font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ocr-state{font-size:10.5px; line-height:1.45; color:#6b7280; margin-top:2px; word-break:break-all}
+  .ocr-state.ok{color:#166534}.ocr-state.err{color:#b91c1c}.ocr-state.run{color:#b45309}
+  .ocr-btns{display:flex; gap:3px; flex:0 0 auto}
+  .ocr-btns button{padding:3px 5px; font-size:11px; line-height:1.15; min-width:22px}
+  #dropOverlay{position:fixed; inset:0; z-index:80; display:none; align-items:center; justify-content:center; background:rgba(236,238,241,.82); pointer-events:none}
+  #dropOverlay.on{display:flex}
+  #dropOverlay .box{background:#fff; border:2px dashed var(--accent); border-radius:18px; padding:26px 42px; box-shadow:0 18px 50px rgba(20,25,35,.22); text-align:center; font-size:17px; font-weight:600; color:#7c2d12; line-height:1.75}
+  #dropOverlay small{display:block; font-size:12px; color:#6b7280; font-weight:400}
+  #compareModal{position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(16,20,24,.55)}
+  #compareModal.on{display:flex}
+  .compare-sheet{background:#fff; width:min(1560px,96vw); height:min(960px,94vh); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 70px rgba(0,0,0,.32)}
+  .compare-bar{display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:8px 12px; border-bottom:1px solid var(--line); font-size:12px; color:#374151; background:#fff}
+  .compare-bar button{padding:4px 8px; font-size:12px}
+  .compare-bar .cmp-sep{width:1px; height:18px; background:var(--line); margin:0 3px}
+  .compare-bar .spacer{flex:1}
+  .compare-bar .cmp-hint{color:#9aa1a9; font-size:11px}
+  .compare-body{flex:1; min-height:0; display:flex; gap:1px; background:var(--line)}
+  .compare-pane{flex:1; min-width:0; display:flex; flex-direction:column; background:#f3f4f6}
+  .compare-title{font-size:11px; color:#6b7280; padding:4px 10px; background:#f8fafc; border-bottom:1px solid var(--line)}
+  .compare-scroll{flex:1; min-height:0; overflow:auto; display:flex; justify-content:center; align-items:flex-start; padding:10px; gap:10px}
+  #cmpSourceImg{display:none; max-width:100%; height:auto; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.18)}
+  #cmpSourcePdf{display:none; width:100%; height:100%; min-height:70vh; border:0; background:#fff}
+  #cmpScorePage{width:100%; max-width:794px}
+  #cmpScorePage svg{display:block; width:100%; height:auto; box-shadow:0 2px 12px rgba(0,0,0,.18); background:#fff}
+  @media (max-width:900px){.compare-body{flex-direction:column}}
+  details{margin-top:14px; font-size:12px; color:var(--muted); line-height:1.85}
+  details summary{cursor:pointer; color:#374151; font-weight:600; margin-bottom:6px}
+  details code{background:#f1f3f5; padding:1px 5px; border-radius:4px; color:#334155}
+  #stage{flex:1; min-width:0; overflow:auto; padding:26px; display:block; user-select:none}
+  #pagesWrap{display:flex; flex-direction:column; align-items:center; gap:22px; width:max-content; margin:0 auto}
+  #stage.panning{cursor:grabbing}
+  #zoomBar{position:fixed; top:14px; right:18px; z-index:40; display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:4px; max-width:calc(100vw - 440px); padding:4px 6px; background:rgba(255,255,255,.94); border:1px solid var(--line); border-radius:8px; box-shadow:0 4px 14px rgba(20,25,35,.12); font-size:11px; color:#6b7280; user-select:none}
+  #zoomBar button{padding:4px 8px; font-size:12px; min-width:28px}
+  #zoomBar #zoomValue{min-width:48px}
+  #zoomBar .zoom-tip{white-space:nowrap; padding:0 4px}
+  #zoomBar .zoom-sep{width:1px; height:18px; background:var(--line); margin:0 2px}
+  #zoomBar #scoreFontValue{min-width:48px}
+  .page{background:#fff; box-shadow:0 6px 26px rgba(20,25,35,.14); line-height:0}
+  #modal{position:fixed; inset:0; background:rgba(17,20,24,.45); display:none; align-items:center; justify-content:center; z-index:50}
+  #modal.on{display:flex}
+  .sheet{background:#fff; width:820px; max-width:94vw; max-height:88vh; overflow:auto; border-radius:12px; padding:20px 22px; box-shadow:0 24px 60px rgba(0,0,0,.3)}
+  .sheet h2{font-size:15px; margin:0 0 4px}
+  .sheet p.tip{font-size:12px; color:var(--muted); margin:0 0 14px; line-height:1.75}
+  .fgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .fitem{border:1px solid var(--line); border-radius:8px; padding:8px 4px 6px; text-align:center}
+  .fitem .nm{font-size:11.5px; color:var(--muted); margin-bottom:2px}
+  .fitem .nm b{color:var(--ink); font-size:12.5px}
+.fitem svg{cursor:pointer; display:block; margin:0 auto}
+.fitem.miss{border-color:#fecaca; background:#fff7f7}
+.fitem .cp{font-size:10px; color:#b45309; cursor:pointer; margin-top:2px; user-select:none; white-space:nowrap}
+.fitem .cp:hover{text-decoration:underline}
+  /* 顶部功能分区、按钮分组、历史记录、设置、提示条 */
+  .panel-head{display:flex; align-items:flex-start; justify-content:space-between; gap:8px}
+  .app-badge{flex:0 0 auto; margin-top:2px; padding:2px 7px; border:1px solid var(--line); border-radius:20px; font-size:10.5px; color:var(--muted); background:#f8fafc}
+  .panel-tabs{display:flex; gap:4px; margin:10px 0 12px; padding:3px; background:#f1f3f5; border:1px solid var(--line); border-radius:9px}
+  .panel-tab{flex:1; border:0; background:transparent; padding:6px 5px; font-size:12.5px; color:var(--muted); border-radius:7px; display:flex; justify-content:center; align-items:center; gap:4px; white-space:nowrap}
+  .panel-tab:hover{background:rgba(0,0,0,.045)}
+  .panel-tab.active{background:var(--panel); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:600}
+  .tab-badge{font-size:10px; background:#e5e7eb; color:#4b5563; border-radius:9px; padding:0 5px; min-width:17px; line-height:17px; text-align:center}
+  .tab-pane{display:none}
+  .tab-pane.active{display:block}
+  .tool-group{margin-top:12px; padding-top:10px; border-top:1px dashed var(--line)}
+  .tool-title{font-size:11.5px; font-weight:700; color:#4b5563; letter-spacing:.03em; margin-bottom:3px}
+  .tool-group .row{margin-top:6px; gap:6px}
+  .tool-group .row button{padding:6px 10px; font-size:12.5px}
+  .tool-note{font-size:11px; color:var(--muted); margin-top:5px; line-height:1.65}
+  .tab-pane > h2, .tab-head h2{font-size:15px; margin:2px 0 4px}
+  .tab-head{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:8px}
+  .tab-head p, .tab-pane > p.tab-lead{font-size:11.5px; color:var(--muted); line-height:1.7; margin:0 0 10px}
+  .hist-tools{display:flex; gap:5px; flex:0 0 auto; margin-top:2px}
+  .hist-tools button{padding:4px 8px; font-size:11.5px; white-space:nowrap}
+  .hist-item{display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:9px; padding:9px 10px; margin-bottom:7px; background:#fbfcfd}
+  .hist-item:hover{border-color:#c3cad3}
+  .hist-main{flex:1; min-width:0}
+  .hist-title{font-size:12.5px; font-weight:600; color:var(--ink); overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+  .hist-meta{font-size:10.5px; color:var(--muted); margin-top:3px; line-height:1.5}
+  .hist-snippet{font-size:10.5px; color:#7b8491; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:Consolas,monospace}
+  .hist-actions{display:flex; gap:4px; flex:0 0 auto}
+  .hist-actions button{padding:3px 8px; font-size:11px}
+  .hist-empty{border:1px dashed var(--line); border-radius:9px; padding:20px 14px; text-align:center; color:var(--muted); font-size:12px; line-height:1.8}
+  .setting-card{border:1px solid var(--line); border-radius:10px; padding:11px 12px 10px; margin-top:10px; background:#fafbfc}
+  .setting-card h3{margin:0 0 7px; font-size:12.5px; color:var(--ink)}
+  .setting-card p{font-size:11.5px; color:var(--muted); line-height:1.7; margin:4px 0}
+  .setting-row{display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:8px 0; font-size:12px; color:#374151}
+  .setting-row > label{min-width:105px; color:var(--ink)}
+  .setting-row select{min-width:120px}
+  .setting-row input[type=color]{width:42px; height:28px; padding:1px; border:1px solid var(--line); border-radius:5px; background:var(--panel)}
+  .setting-row button{padding:4px 8px; font-size:11.5px}
+  .path-box{margin:6px 0 8px}
+  .path-box code{display:block; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); font-size:11px; line-height:1.55; word-break:break-all; white-space:pre-wrap; color:var(--ink)}
+  .path-actions{display:flex; flex-wrap:wrap; gap:5px; margin-top:5px}
+  .path-actions button{padding:4px 8px; font-size:11.5px}
+  #toast{position:fixed; left:50%; bottom:22px; transform:translate(-50%, 12px); z-index:120; max-width:min(780px, 86vw); padding:10px 16px; border-radius:10px; background:#1f2937; color:#fff; font-size:13px; line-height:1.55; box-shadow:0 10px 30px rgba(0,0,0,.28); opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; word-break:break-all}
+  #toast.on{opacity:1; transform:translate(-50%, 0)}
+  #toast.err{background:#991b1b}
+  #toast.info{background:#1d4ed8}
+  /* 黑夜模式：界面深色 + 谱面纸面夜间显示；导出/打印仍保持白底黑字。 */
+  html[data-theme="dark"]{color-scheme:dark; --bg:#0e1116; --panel:#171b22; --ink:#e7eaf0; --muted:#9aa6b5; --line:#303947; --accent:#df9145; --warn:#ff9f9f}
+  html[data-theme="dark"] body{background:var(--bg); color:var(--ink)}
+  html[data-theme="dark"] #panel{background:var(--panel)}
+  html[data-theme="dark"] #panelResizer{background:#12161c; border-right-color:var(--line)}
+  html[data-theme="dark"] #panelResizer::before{background:#4b586b}
+  html[data-theme="dark"] .app-badge{background:#202632; border-color:var(--line)}
+  html[data-theme="dark"] .panel-tabs{background:#0f1319; border-color:var(--line)}
+  html[data-theme="dark"] .panel-tab.active{background:#222a36; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  html[data-theme="dark"] .tab-badge{background:#303b4b; color:#cdd6e1}
+  html[data-theme="dark"] .panel-tab:hover{background:#202733}
+  html[data-theme="dark"] .tool-title, html[data-theme="dark"] .src-zoom .label, html[data-theme="dark"] .field, html[data-theme="dark"] .margin-grid, html[data-theme="dark"] .margin-grid .mg-title, html[data-theme="dark"] details summary, html[data-theme="dark"] .setting-row, html[data-theme="dark"] .ocr-qhead{color:var(--muted)}
+  html[data-theme="dark"] .src-zoom, html[data-theme="dark"] .drop-hint{color:var(--muted)}
+  html[data-theme="dark"] textarea{background:#0d1219; color:#e8ecf2; border-color:var(--line); caret-color:#fff}
+  html[data-theme="dark"] textarea:focus{border-color:#627086; box-shadow:0 0 0 3px rgba(255,255,255,.05)}
+  html[data-theme="dark"] button, html[data-theme="dark"] select, html[data-theme="dark"] .margin-grid input, html[data-theme="dark"] .setting-row input[type=color]{background:#222a36; color:var(--ink); border-color:var(--line)}
+  html[data-theme="dark"] button:hover{background:#2c3747}
+  html[data-theme="dark"] button.primary{background:var(--accent); border-color:var(--accent); color:#1b1307}
+  html[data-theme="dark"] button.primary:hover{filter:brightness(1.08); background:var(--accent)}
+  html[data-theme="dark"] #warnings div{background:#2a171b; border-color:#5a2a33; color:#ffb4b4}
+  html[data-theme="dark"] #warnings .warn-click:hover{background:#3a1c23}
+  html[data-theme="dark"] #ocrQueueWrap, html[data-theme="dark"] .setting-card, html[data-theme="dark"] .hist-item{background:#1c2230; border-color:var(--line)}
+  html[data-theme="dark"] .ocr-item{background:#121720; border-color:var(--line)}
+  html[data-theme="dark"] .ocr-item.ocr-over{background:#3a2814}
+  html[data-theme="dark"] .ocr-thumb{background:#0f141c}
+  html[data-theme="dark"] .ocr-thumb img{background:#fff}
+  html[data-theme="dark"] details code{background:#222b38; color:#d3dbe7}
+  html[data-theme="dark"] #zoomBar{background:rgba(23,28,36,.96); color:var(--muted); border-color:var(--line); box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  html[data-theme="dark"] #modal, html[data-theme="dark"] #compareModal{background:rgba(3,6,10,.7)}
+  html[data-theme="dark"] .sheet, html[data-theme="dark"] .compare-sheet, html[data-theme="dark"] .compare-bar{background:#171c24; color:var(--ink); border-color:var(--line)}
+  html[data-theme="dark"] .compare-pane{background:#0f141b}
+  html[data-theme="dark"] .compare-title{background:#1c2330; color:var(--muted); border-color:var(--line)}
+  html[data-theme="dark"] .compare-body{background:var(--line)}
+  html[data-theme="dark"] #dropOverlay{background:rgba(8,12,18,.86)}
+  html[data-theme="dark"] #dropOverlay .box{background:#171c24; color:#ffd9ad}
+  html[data-theme="dark"] #dropOverlay small{color:var(--muted)}
+  html[data-theme="dark"] .page{background:#151a21; box-shadow:0 6px 26px rgba(0,0,0,.45)}
+  html[data-theme="dark"] .page > svg{filter:invert(.93) hue-rotate(180deg)}
+  html[data-theme="dark"] #cmpScorePage svg{filter:invert(.93) hue-rotate(180deg); background:#151a21}
+  html[data-theme="dark"] .hist-snippet{color:var(--muted)}
+  html[data-theme="dark"] .hist-item:hover{border-color:#4c5a6c}
+  @media print{
+    @page{size:A4; margin:0}
+    body{display:block; height:auto; overflow:visible; background:#fff}
+    #panel,#panelResizer,#modal,#dropOverlay,#zoomBar,#compareModal{display:none !important}
+    #stage{padding:0; display:block; background:#fff}
+    #pagesWrap{display:block !important; width:auto !important; margin:0 !important; zoom:1 !important; gap:0 !important}
+    .page{box-shadow:none; margin:0; page-break-after:always; break-after:page}
+    .page:last-child{page-break-after:auto; break-after:auto}
+    html[data-theme="dark"] .page, html[data-theme="dark"] .page > svg{filter:none !important; background:#fff !important}
+  }
+</style>
+</head>
+<body>
+
+<aside id="panel">
+  <div class="panel-head">
+    <div>
+      <h1>陶笛谱坊</h1>
+      <p class="sub">简谱 → 十二孔陶笛谱 · 十二孔中音 C（AC）· 全按 = 中音 1 · 音域 低音 6（A4）→ 高音 4（F6）</p>
+    </div>
+    <span class="app-badge">Windows 桌面版</span>
+  </div>
+
+  <div class="panel-tabs" role="tablist" aria-label="功能分区">
+    <button type="button" class="panel-tab active" data-panel-tab="edit" role="tab" aria-selected="true">制作</button>
+    <button type="button" class="panel-tab" data-panel-tab="history" role="tab" aria-selected="false">历史记录 <span class="tab-badge" id="historyCount">0</span></button>
+    <button type="button" class="panel-tab" data-panel-tab="settings" role="tab" aria-selected="false">设置</button>
+  </div>
+
+  <div id="tabEdit" class="tab-pane active" role="tabpanel" aria-label="制作">
+    <div class="src-zoom" aria-label="校对区字号缩放">
+      <span class="label">校对区字号</span>
+      <button type="button" id="btnSrcZoomOut" title="缩小校对字号（Ctrl+滚轮向下）">−</button>
+      <button type="button" id="srcZoomValue" title="恢复 100%">100%</button>
+      <button type="button" id="btnSrcZoomIn" title="放大校对字号（Ctrl+滚轮向上）">＋</button>
+      <button type="button" id="btnUndo" title="撤销 (Ctrl+Z)" disabled>↶ 撤销</button>
+      <button type="button" id="btnRedo" title="重做 (Ctrl+Y)" disabled>↷ 重做</button>
+      <span class="hint" id="draftState" title="校对文本自动保存在本机软件中">草稿自动保存</span>
+    </div>
+    <textarea id="src" spellcheck="false"></textarea>
+
+    <div class="tool-group">
+      <div class="tool-title">生成谱面</div>
+      <div class="row">
+        <button id="btnRender" class="primary">生成谱面</button>
+        <button id="btnSample">载入示例</button>
+        <button id="btnSampleFeatures">语法示例</button>
+      </div>
+    </div>
+
+    <div class="tool-group">
+      <div class="tool-title">识谱（Dolce 离线）</div>
+      <div class="row">
+        <button id="btnOcr" class="primary">＋ 添加识谱页：图片 / PDF</button>
+        <input type="file" id="ocrFile" accept="image/*,.pdf" multiple style="display:none">
+      </div>
+      <div class="drop-hint" id="ocrStatus">可直接把图片 / PDF 拖进软件窗口；多页会先进入识谱队列，调整顺序后再点「开始识谱」。</div>
+      <section id="ocrQueueWrap" hidden>
+        <div class="ocr-qhead"><b>识谱队列</b><span id="ocrQCount"></span><button type="button" id="btnCompare" title="把识谱原图和当前排好的谱面并排对照">原图对照</button><span class="ocr-tip">拖动页面排序，或点 ↑ ↓</span></div>
+        <div id="ocrQueue"></div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnOcrStart" class="primary">开始识谱</button>
+          <button id="btnOcrMerge" hidden>按当前页序合并</button>
+          <button id="btnOcrClear">清空队列</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="tool-group">
+      <div class="tool-title">导出</div>
+      <div class="row">
+        <button id="btnPng">导出 PNG</button>
+        <button id="btnLongPng" title="所有内容排成一张长图：A4 同宽，页与页之间直接顺接，不含页码和底部说明">导出长图</button>
+        <button id="btnPdfDownload" class="primary">导出 PDF</button>
+        <button id="btnPdf" title="打开系统打印对话框，可另存为矢量 PDF">打印…</button>
+      </div>
+      <div class="tool-note">每次导出都会先询问保存位置，完成后提示“导出…到…成功”。</div>
+    </div>
+
+    <div class="tool-group">
+      <div class="tool-title">项目文件</div>
+      <div class="row">
+        <button id="btnProjectSave" title="保存谱面文本与字号、页边距等设置为 .json 项目文件">保存项目</button>
+        <button id="btnProjectLoad" title="载入之前保存的项目文件">载入项目</button>
+        <input type="file" id="projectFile" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+
+    <div class="tool-group">
+      <div class="tool-title">指法与图标</div>
+      <div class="row">
+        <button id="btnFingering">指法表…</button>
+        <button id="btnChart">指法对照表</button>
+        <button id="btnDraw">改图标</button>
+        <button id="btnImport">导入图标</button>
+        <input type="file" id="iconFile" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+
+    <div class="tool-group">
+      <div class="tool-title">排版</div>
+      <div class="field">
+        <label for="selKey">指法</label>
+        <select id="selKey"></select>
+        <span id="keyHint" style="color:var(--muted)"></span>
+      </div>
+      <label class="field" style="cursor:pointer; user-select:none">
+        <input type="checkbox" id="chkFadeRests">
+        空拍 0 淡显（灰色）
+      </label>
+      <div class="margin-grid" id="marginGrid">
+        <span class="mg-title" title="四边都是纸边到版心最外沿的留白；首页的标题也算在版心内。">页边距（mm）</span>
+        <label title="上边距">上 <input type="number" id="mTop" min="10" max="40" step="0.5"></label>
+        <label title="右边距">右 <input type="number" id="mRight" min="10" max="40" step="0.5"></label>
+        <label title="下边距">下 <input type="number" id="mBottom" min="10" max="40" step="0.5"></label>
+        <label title="左边距">左 <input type="number" id="mLeft" min="10" max="40" step="0.5"></label>
+        <button type="button" id="btnMarginReset" title="恢复默认页边距">默认</button>
+      </div>
+    </div>
+
+    <div id="warnings"></div>
+    <div id="info"></div>
+
+    <details>
+      <summary>输入语法</summary>
+      <div>
+        <code>T: 歌名</code> 标题<br>
+        <code>1=C</code> <code>4/4</code> 调号与拍号<br>
+        <code>1 2 3</code> 四分音符；<code>0</code> 休止；<code>#4</code> <code>b7</code> 升降号<br>
+        <code>1'</code> 高八度，<code>1,</code> 低八度（可叠写）<br>
+        <code>1_</code> 八分，<code>1__</code> 十六分；<code>1.</code> 附点，<code>1..</code> 双附点<br>
+        <code>-</code> 延长一拍；<code>|</code> 小节线<br>
+        <code>[1=G]</code> / <code>[K:1=G]</code> / <code>[K:G]</code> 曲子中间转调（Dolce 的行内调号就是 <code>[K:…]</code>；也可在音乐开始后单独写一行 <code>K:1=G</code>）。后面的音自动按新调换算指法，并在换点上方标「转 1=…」、换颜色。<br>
+        <code>( 2 3 5 )</code> 连音线 / 圆滑线（上方画弧；可跨小节、可嵌套）<br>
+        <code>|: … :|</code> 反复记号（两端带冒号）；<code>[1] … :| [2] …</code> 第一、第二房子<br>
+<code>{5}3</code> 或 <code>{1,2}3</code> 倚音（写在主音前；也可 <code>{5} 3</code> 分开写；低八度写 <code>{5,}3</code>，每个倚音自动画两条减时线）<br>
+        <code>w: 一 闪 一 闪</code> 歌词（逐字对齐；一个字唱多个音时用 <code>/</code> 占位，如 <code>花/</code>；两段歌词就连续写两条 <code>w:</code> 行）
+      </div>
+      <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--line)">
+        <b>图片 / PDF 怎么变文字</b><br>
+        把一张或多张简谱图片 / PDF 直接拖进软件窗口，或点「添加识谱页」。多页会进入「识谱队列」：先拖动（或点 ↑ ↓）排好页序，再点「开始识谱」，结果会按当前页序合并进文本框。已识别的页面换序后，点「按当前页序合并」即可重排，不必重新识别。
+      </div>
+    </details>
+
+    <details>
+      <summary>校对 / 自动保存 / 导出说明</summary>
+      <div>
+        改文本会自动保存草稿，关闭软件或下次打开会自动恢复；上面的 <code>↶ 撤销</code> <code>↷ 重做</code> 也可用 <code>Ctrl+Z</code> / <code>Ctrl+Y</code>。<br>
+        能定位的警告会带「第 N 小节」，点一下滚动到该小节并短暂高亮（多个小节时再点切换）。<br>
+        识谱队列标题栏的「原图对照」可以左右并排看原图和当前排谱，两边各自翻页。<br>
+        「导出 PDF」直接生成 A4 图片型 PDF（约 240dpi，文字不可选）；要矢量 PDF 仍用「打印…」。「导出长图」把各页直接首尾顺接成一张长 PNG，没有页码和底部说明；「保存项目 / 载入项目」保存文本、页边距、字号、缩放等设置，不含 OCR 原始图片。每次导出都会先询问保存位置，完成后在底部提示导出到的路径。
+      </div>
+    </details>
+  </div>
+
+  <div id="tabHistory" class="tab-pane" role="tabpanel" aria-label="历史记录">
+    <div class="tab-head">
+      <div><h2>历史记录</h2></div>
+      <div class="hist-tools">
+        <button type="button" id="btnHistorySave" title="把当前谱面文本存入历史记录">存入当前</button>
+        <button type="button" id="btnHistoryClear">清空</button>
+      </div>
+    </div>
+    <p class="tab-lead">生成谱面后自动保存最近的文本版本，最多保留 60 条；点「载入」即可恢复。历史只保存谱面文本，不改字号、页边距等设置。</p>
+    <div id="historyList" class="hist-list"></div>
+  </div>
+
+  <div id="tabSettings" class="tab-pane" role="tabpanel" aria-label="设置">
+    <h2>设置</h2>
+    <section class="setting-card">
+      <h3>默认缓存位置</h3>
+      <p>导出文件时「另存为」窗口默认从这里开始；识谱临时缓存也写入这里的 <code>ocr-tmp</code> 子文件夹。留空时：导出从系统「下载」开始，缓存使用软件数据目录。</p>
+      <div class="path-box"><code id="settingsCachePath"></code></div>
+      <div class="path-actions">
+        <button type="button" id="btnChooseCacheDir">选择文件夹…</button>
+        <button type="button" id="btnResetCacheDir">恢复默认</button>
+      </div>
+    </section>
+    <section class="setting-card">
+      <h3>外观</h3>
+      <div class="setting-row">
+        <label for="selTheme">主题</label>
+        <select id="selTheme">
+          <option value="system">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">黑夜模式</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label for="settingsBgColor">背景颜色</label>
+        <input type="color" id="settingsBgColor" value="#eceef1">
+        <button type="button" id="btnBgColorReset">恢复默认</button>
+      </div>
+      <p>「背景颜色」用于浅色主题的谱面工作区；黑夜模式会自动把界面和谱面纸面切换为夜间配色。导出、打印的谱面始终是白底黑字。</p>
+    </section>
+    <section class="setting-card">
+      <h3>本机数据</h3>
+      <div id="desktopDataInfo" style="display:none;margin:6px 0 4px">
+        数据保存在本机：<code id="desktopDataPath"></code>
+        <div class="path-actions"><button type="button" id="btnOpenDataDir">打开数据文件夹</button></div>
+        <p>草稿、指法表、图标、页边距、字号和历史记录都保存在这里；卸载不会自动删除用户数据。</p>
+      </div>
+      <p id="desktopDataFallback">在桌面软件中可查看本机数据文件夹。</p>
+    </section>
+    <section class="setting-card">
+      <h3>关于</h3>
+      <p>陶笛谱坊 · 十二孔陶笛谱桌面软件。所有排版、识谱、导出都在本机完成；不需要网络，也不占用端口。</p>
+    </section>
+  </div>
+</aside>
+<div id="panelResizer" role="separator" aria-orientation="vertical" aria-label="调整左侧面板宽度" aria-valuemin="260" aria-valuenow="400" tabindex="0" title="拖动调整左侧面板宽度，双击恢复默认"></div>
+
+<main id="stage"></main>
+<div id="zoomBar" aria-label="谱面缩放与拖动">
+  <button type="button" id="btnZoomOut" title="缩小（Ctrl+滚轮向下）">−</button>
+  <button type="button" id="zoomValue" title="恢复 100%">100%</button>
+  <button type="button" id="btnZoomIn" title="放大（Ctrl+滚轮向上）">＋</button>
+  <button type="button" id="btnZoomFit" title="让一页宽度适合右侧窗口">适合宽度</button>
+  <span class="zoom-tip">左键拖动查看</span>
+  <span class="zoom-sep"></span>
+  <span class="zoom-tip" title="调整谱面实际字号，会重新折行和分页；与上面的查看缩放不同">谱面字号</span>
+  <button type="button" id="btnScoreFontOut" title="减小谱面字号（会重新分页）">A−</button>
+  <button type="button" id="scoreFontValue" title="恢复 100%">100%</button>
+  <button type="button" id="btnScoreFontIn" title="放大谱面字号（会重新分页）">A＋</button>
+</div>
+
+<div id="dropOverlay"><div class="box">松开即可加入识谱队列<small>图片 / PDF · 可多页 · 加入后可拖动排序</small></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="modal">
+  <div class="sheet">
+    <h2>十二孔陶笛指法表</h2>
+    <p class="tip">
+      点击孔位循环切换：<b>实心</b> = 按住，<b>空心</b> = 放开，<b>半实心</b> = 半孔。
+      斜着看：上面一排 = 一只手四指，下面一排 = 另一只手四指，两个小孔 = 副孔，下方两个孔 = 拇指孔，吹嘴朝下。
+      灰色虚线表示这一音还没设定指法。改完点「完成」存在本机；
+      每格下方的「↑上一个音」可以一键复制上一个音的指法再微调。
+    </p>
+    <div class="row" style="margin-bottom:10px">
+      <button id="btnExportFingering">导出指法表 JSON</button>
+      <button id="btnImportFingering">导入指法表 JSON</button>
+      <input id="fingFile" type="file" accept=".json,application/json" style="display:none">
+    </div>
+    <div class="fgrid" id="fgrid"></div>
+    <div class="row" style="justify-content:flex-end; margin-top:16px">
+      <button id="btnResetFingering">恢复默认</button>
+      <button id="btnCloseFingering" class="primary">完成</button>
+    </div>
+  </div>
+</div>
+
+<div id="compareModal">
+  <div class="compare-sheet">
+    <div class="compare-bar">
+      <b>原图对照</b>
+      <button type="button" id="btnCmpSourcePrev" title="上一个识谱原图">◀ 原图</button>
+      <span id="cmpSourceLabel">原图 1/1</span>
+      <button type="button" id="btnCmpSourceNext" title="下一个识谱原图">原图 ▶</button>
+      <span class="cmp-sep"></span>
+      <button type="button" id="btnCmpScorePrev" title="上一页排谱">◀ 排谱</button>
+      <span id="cmpScoreLabel">排谱 1/1</span>
+      <button type="button" id="btnCmpScoreNext" title="下一页排谱">排谱 ▶</button>
+      <span class="spacer"></span>
+      <span class="cmp-hint">原图和排谱各翻各的</span>
+      <button type="button" id="btnCompareClose" class="primary">关闭</button>
+    </div>
+    <div class="compare-body">
+      <div class="compare-pane">
+        <div class="compare-title">识谱原图</div>
+        <div class="compare-scroll" id="cmpSourcePane">
+          <img id="cmpSourceImg" alt="识谱原图">
+          <iframe id="cmpSourcePdf" title="识谱原 PDF"></iframe>
+        </div>
+      </div>
+      <div class="compare-pane">
+        <div class="compare-title">排好谱面</div>
+        <div class="compare-scroll"><div id="cmpScorePage"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+window.addEventListener('error', e => {
+  const w = document.getElementById('warnings');
+  if (w) w.innerHTML = '<div>脚本错误：' + (e.message || e) + '</div>';
+});
+
+/* 桌面版由 preload 提供 appStorage：设置、草稿、指法表、图标等直接存到本机用户数据目录的
+   文件（store.json），不再依赖浏览器/端口；直接用浏览器或本地服务打开时仍回退 localStorage。 */
+const webStorage = window.localStorage;
+const appStorage = (window.ocarinaStore && window.ocarinaStore.available) ? window.ocarinaStore : {
+  getItem(k){ try{ return webStorage.getItem(k); }catch(e){ return null; } },
+  setItem(k, v){ try{ webStorage.setItem(k, v); }catch(e){} }
+};
+
+/* ============================================================
+   0. 常量
+   ============================================================ */
+const SHEET_W = 794, SHEET_H = 1123;
+let PAGE_W = SHEET_W, PAGE_H = SHEET_H;   // 逻辑页坐标；谱面字号缩放时 = 纸张尺寸 / 字号倍率
+const MEASURE_GAP = 6;          // 小节线后到下一小节第一个字之间的固定间距（原为 10）
+const PX_PER_MM = 96 / 25.4;    // A4 按 96dpi：794×1123px
+const DEFAULT_PAGE_MARGINS = { top: 14, right: 14, bottom: 12, left: 14 };
+const MARGIN_MIN = 10, MARGIN_MAX = 40;
+const TITLE_TOP_OFFSET = 24;    // 首页标题字形顶约在基线上方 24px：让标题顶贴着上边距
+const TITLE_BLOCK_H = 106;      // 首页标题区：上边距内先排标题/调号，谱面从标题基线下方 82px 起
+const SCORE_FONT_MIN = 0.8, SCORE_FONT_MAX = 1.5;
+let scoreFontScale = 1;
+try {
+  const sv = +appStorage.getItem('ocarina12.scoreFontScale.v1');
+  if (Number.isFinite(sv) && sv >= SCORE_FONT_MIN && sv <= SCORE_FONT_MAX) scoreFontScale = sv;
+} catch(e){}
+let pageMargins = { ...DEFAULT_PAGE_MARGINS };
+try{
+  const savedMargins = JSON.parse(appStorage.getItem('ocarina12.pageMargins.v1') || 'null');
+  if (savedMargins){
+    for (const k of ['top', 'right', 'bottom', 'left']){
+      const v = +savedMargins[k];
+      if (Number.isFinite(v)) pageMargins[k] = Math.max(MARGIN_MIN, Math.min(MARGIN_MAX, v));
+    }
+  }
+}catch(e){}
+function getMarginPx(){
+  return {
+    top: pageMargins.top * PX_PER_MM,
+    right: pageMargins.right * PX_PER_MM,
+    bottom: pageMargins.bottom * PX_PER_MM,
+    left: pageMargins.left * PX_PER_MM
+  };
+}
+let ML = pageMargins.left * PX_PER_MM, MR = pageMargins.right * PX_PER_MM;
+const LINE_H = 118;
+const PER_PAGE = 8;
+
+const SEMI = {1:0, 2:2, 3:4, 4:5, 5:7, 6:9, 7:11};
+const KEY_PC = {C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+const PC_NAME = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const KEY_ACC = {0:0, 7:1, 2:2, 9:3, 4:4, 11:5, 6:6, 1:5, 8:4, 3:3, 10:2, 5:1};
+
+const LO = 69, HI = 89;                       // A4 .. F6
+
+const HOLE_IDS = ['LT','RT','LI','LM','LR','LP','RI','RM','RR','RP','LS','RS'];
+const HOLE_POS = {
+  LT:[1,0], RT:[2,0],
+  LI:[0,1], LM:[1,1], LR:[2,1], LP:[3,1],
+  RI:[0,2], RM:[1,2], RR:[2,2], RP:[3,2],
+  LS:[0,3], RS:[3,3]
+};
+const SMALL_HOLES = new Set(['LT','RT','LS','RS']);
+/* ===== 纵向排版尺寸（与用户确认，单位 px；基准 = 音符数字底边） ===== */
+/* 数字字号仍是 24；Arial 24 的实际字形顶约在基线上方 17px，
+   下面所有“数字顶/底”的间距都按实际字形边缘算（不是 24px 的字框）。 */
+const DIGIT_H = 17;
+const HIGH_DOT_STEP = 5, HIGH_DOT_R = 2;
+const HIGH_DOT_TOP_FIRST = 4;       // 第 1 个高音点中心距数字顶
+const LOW_DOT_STEP = 5, LOW_DOT_R = 2;
+const LOW_DOT_FIRST = 4;            // 第 1 个低音点中心距数字底
+const SLUR_H = 10, SLUR_GAP = 4, SLUR_NEST_STEP = 3;
+const ANN_H = 14, ANN_GAP = 2;      // 顶部标注带：高 14，距下方 2
+const BEAM_SPACE = 5, BEAM_W = 1.5;
+const BEAM_FIRST = 4;               // 首条减时线距数字底（原 8 的一半）
+const LOW_DOT_BELOW_BEAM = 5;       // 第 1 个低音点中心到最下面一条减时线的距离
+const GRACE_BASE_ABOVE = 12;        // 倚音基线在主音基线上方
+const GRACE_ASCENT = 10;            // 13px Arial 数字字形上沿
+const GRACE_BEAM_FIRST = 4;         // 倚音第一条减时线（相对倚音基线）
+const GRACE_BEAM_SPACE = 4;         // 倚音两条减时线的间距
+const GRACE_LOW_GAP = 4;            // 倚音最低减时线到低音点的距离
+const GRACE_LOW_STEP = 3, GRACE_LOW_R = 1.2;
+const ICON_TARGET_H = 30;
+const ICON_GAP = 1;                 // 指法块底边 ↔ 简谱最高处（音符上有标记时）
+const ICON_GAP_PLAIN = 4;           // 整行音符上方没有任何标记时，指法块底边 ↔ 数字顶
+const BLOW_LABEL_BASELINE = 39;     // 弱吹/强吹基线（相对指法图顶，与原来一致）
+const BLOW_LABEL_DESC = 1;          // 8.5px 微软雅黑字形下沿
+const LYRIC_GAP = 4;                // 简谱最低处 ↔ 第一行歌词字顶
+const LYRIC_ROW_SPACING = 18;       // 两行歌词基线距
+const LINE_GAP = 12;                // 上一行底 ↔ 下一行指法块顶
+const LYRIC_ASCENT = 11, LYRIC_DESCENT = 1;   // 12.5px 微软雅黑实测字形上/下沿
+
+/* 十二孔陶笛俯视简笔：短吹嘴在右，正面 10 孔，底下 2 个拇指孔 */
+const OCARINA_BODY = 'M81.1 5 C68.6 6 53 10 37.4 16 C25 20 14 24 14 29 C14 34 20.3 37 28.1 38 C37.4 39 43.7 42 46.8 47 C49.9 50 56.2 50 57.7 47 C59.3 42 64 38 68.6 32 C73.3 24 78 14 81.1 5 Z';
+const OCARINA_HOLE = {
+  LI:[68.6,14], LM:[56.2,18], LR:[43.7,22], LP:[31.2,26],
+  RI:[62.4,22], RM:[49.9,26], RR:[37.4,30], RP:[25,34],
+  LS:[21.8,25], RS:[70.2,17],
+};
+const OCARINA_THUMB = { LT:[37.4,44], RT:[62.4,42] };
+const OCARINA_W = 94;
+
+const SEG_COLORS = ['#111111', '#1a4fd6', '#0b7a4b', '#b45309', '#6b21a8', '#0e7490'];
+
+/* ============================================================
+   1. 默认指法表
+   ============================================================ */
+function defaultFingering(){
+  /* 用户手动录入的 21 个音（ocarina-fingering.json）：下面列的是“放开的孔”，其余全按 */
+  const OPEN = {
+    69: [],
+    70: ['RS'],
+    71: ['LS'],
+    72: ['LS','RS'],
+    73: ['RP','LS'],
+    74: ['RP','LS','RS'],
+    75: ['RM','LS','RS'],
+    76: ['RM','RP','LS','RS'],
+    77: ['RM','RR','RP','LS','RS'],
+    78: ['RI','RR','RP','LS','RS'],
+    79: ['RI','RM','RR','RP','LS','RS'],
+    80: ['LR','RI','RR','RP','LS','RS'],
+    81: ['LR','RI','RM','RR','RP','LS','RS'],
+    82: ['LM','LR','RI','RR','RP','LS','RS'],
+    83: ['LM','LR','RI','RM','RR','RP','LS','RS'],
+    84: ['LI','LM','LR','RI','RM','RR','RP','LS','RS'],
+    85: ['LI','LR','RI','RM','RR','RP','LS','RS'],
+    86: ['LT','LI','LM','LR','RI','RM','RR','RP','LS','RS'],
+    87: ['LT','LI','LM','LR','LP','RI','RM','RR','RP','LS','RS'],
+    88: ['LT','RT','LI','LM','LR','RI','RM','RR','RP','LS','RS'],
+    89: ['LT','RT','LI','LM','LR','LP','RI','RM','RR','RP','LS','RS']
+  };
+  const t = {};
+  for (let m = LO; m <= HI; m++){
+    const st = {};
+    for (const id of HOLE_IDS) st[id] = 1;
+    for (const id of (OPEN[m] || [])) st[id] = 0;
+    t[m] = st;
+  }
+  return t;
+}
+
+const STORE_KEY = 'ocarina12.fingering.v3';
+let FINGERING = loadFingering();
+
+function loadFingering(){
+  try{
+    const raw = appStorage.getItem(STORE_KEY);
+    if (raw){
+      const obj = JSON.parse(raw);
+      const base = defaultFingering();
+      for (const k in obj){ if (+k >= LO && +k <= HI) base[+k] = obj[k]; }
+      return base;
+    }
+  }catch(e){}
+  return defaultFingering();
+}
+function saveFingering(){
+  try{
+    const out = {};
+    for (let m = LO; m <= HI; m++) out[m] = FINGERING[m];
+    appStorage.setItem(STORE_KEY, JSON.stringify(out));
+  }catch(e){}
+}
+
+/* ============================================================
+   2. 解析（支持段内换指法）
+   ============================================================ */
+function normalizeKey(k){
+  k = k.trim();
+  const up = k[0].toUpperCase();
+  const acc = k.slice(1);
+  return up + (acc === '#' ? '#' : acc === 'b' ? 'b' : '');
+}
+
+/* 倚音串里逗号既是多个倚音的分隔也可以是低八度点：
+   逗号后面是数字/升降号 -> 分隔；否则（后面是下划线、引号或结束）-> 低音点。 */
+function splitGraceNoteParts(inside){
+  const s = String(inside).replace(/\s+/g, '');
+  const parts = [];
+  let start = 0;
+  for (let i = 0; i < s.length; i++){
+    const ch = s[i];
+    if (ch === '+'){
+      parts.push(s.slice(start, i));
+      start = i + 1;
+    } else if (ch === ','){
+      const prev = s[i - 1] || '';
+      const next = s[i + 1] || '';
+      const octaveMark = /[0-7]/.test(prev) && !/[#b0-9]/.test(next);
+      if (!octaveMark){
+        parts.push(s.slice(start, i));
+        start = i + 1;
+      }
+    }
+  }
+  parts.push(s.slice(start));
+  return parts.filter(Boolean);
+}
+
+function parseScore(text){
+  const sc = {
+    title:'', timeNum:4, timeDen:4,
+    measures:[], lyrics:[], warnings:[], warningMeasures:[],
+    segments:[{ keyName:'C', keyPc:0 }]
+  };
+  const segments = [];
+  let musicSeen = false;
+
+  for (const raw of text.replace(/\r/g,'').split('\n')){
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('%')) continue;
+
+    const mt = line.match(/^T\s*[:：]\s*(.+)$/i);
+    if (mt){ if (!sc.title) sc.title = mt[1].trim(); continue; }
+
+    const ml = line.match(/^w\s*[:：]\s*(.+)$/i);
+    if (ml){
+      segments.push({ lyrics: ml[1] });
+      continue;
+    }
+    // Dolce 123 的元数据行（词曲、速度、谱面说明、声部）：忽略
+    if (/^(C|Q|I|N|O|U|V)\s*[:：]/i.test(line)) continue;
+
+    // 只把“以 1= / K: / M: 开头”的行当字段行，避免吃掉带 [1=G] 的音符行
+    if (/^(1\s*=|K\s*[:：]|M\s*[:：]|X\s*[:：]|L\s*[:：]|%%|\d+\s*\/\s*\d+\s*$)/i.test(line)){
+      const keySrc = line.match(/1\s*=\s*([A-Ga-g])\s*([#b]?)/) ||
+                     line.match(/^K\s*[:：]\s*([A-Ga-g])\s*([#b]?)/i);
+      if (keySrc){
+        const kn = normalizeKey(keySrc[1] + keySrc[2]);
+        const pc = KEY_PC[kn];
+        if (pc !== undefined){
+          if (!musicSeen) sc.segments[0] = { keyName: kn, keyPc: pc };
+          // 乐曲开始后的独立 K: / 1= 行同样是转调（和 Dolce 的 [K:...] 行内写法一样处理）
+          else segments.push({ keyChange: { keyName: kn, keyPc: pc } });
+        }
+      }
+      const timeSrc = line.match(/(\d)\s*\/\s*(\d)/);
+      if (timeSrc){ sc.timeNum = +timeSrc[1]; sc.timeDen = +timeSrc[2]; }
+      continue;
+    }
+    segments.push({ music: line });
+    musicSeen = true;
+  }
+
+  const tokens = [];
+  for (const seg of segments){
+    if (seg.music != null){
+      for (const t of seg.music.replace(/[()]/g, ' $& ').split(/\s+/).filter(Boolean)) tokens.push(t);
+    } else if (seg.lyrics != null){
+      tokens.push({ lyrics: seg.lyrics });
+    } else if (seg.keyChange){
+      tokens.push({ keyChange: seg.keyChange });
+    }
+  }
+  let cur = [];
+  let seg = 0;
+  const switchKeySegment = kc => {
+    const curSeg = sc.segments[seg];
+    if (curSeg && curSeg.keyPc === kc.keyPc && curSeg.keyName === kc.keyName) return;
+    sc.segments.push({ keyName: kc.keyName, keyPc: kc.keyPc });
+    seg = sc.segments.length - 1;
+  };
+  // 解析阶段的警告也记下所在小节（1 起），方便点击警告跳转。
+  const addWarning = (msg, measure) => {
+    sc.warnings.push(msg);
+    sc.warningMeasures.push(measure != null ? measure : (sc.measures.length + 1));
+  };
+  let pendingRepStart = false, pendingVolta = null, pendingGraces = [];
+  let slurSeq = 0;
+  const slurStack = [];
+  sc.slurDepth = {};
+
+  const flush = () => {
+    if (cur.length){
+      if (pendingRepStart){ cur.repStart = true; pendingRepStart = false; }
+      if (pendingVolta){ cur.volta = pendingVolta; pendingVolta = null; }
+      sc.measures.push(cur);
+      cur = [];
+    }
+  };
+
+  const noteLog = [];
+  let lyricStart = 0, lyricEnd = 0, lyricVerse = 0, lyricGroupActive = false;
+
+  for (const rawTok of tokens){
+    // 歌词行：一段音符之后的第一条 w: 行是这一段的第 1 行歌词；
+    // 紧跟着再写一条 w: 行（中间没有新音符）就是同一段的第 2 行歌词（第二段词）。
+    if (typeof rawTok === 'object' && rawTok.lyrics != null){
+      const slots = [];
+      for (const ch of rawTok.lyrics.replace(/<[^>]*>/g, '').replace(/\r/g, '')){
+        if (ch === '/' || ch === '／'){ slots.push(''); continue; }
+        if (/\s/.test(ch)) continue;
+        slots.push(ch);
+      }
+      if (!lyricGroupActive || noteLog.length > lyricEnd){
+        lyricStart = lyricEnd;
+        lyricEnd = noteLog.length;
+        lyricVerse = 0;
+        lyricGroupActive = true;
+      }
+      const notes = noteLog.slice(lyricStart, lyricEnd);
+      const vi = lyricVerse++;
+      const n = Math.min(slots.length, notes.length);
+      for (let i = 0; i < n; i++){
+        if (!notes[i].lyricRows) notes[i].lyricRows = [];
+        notes[i].lyricRows[vi] = slots[i];
+      }
+      continue;
+    }
+    if (typeof rawTok === 'object' && rawTok.keyChange){
+      switchKeySegment(rawTok.keyChange);
+      continue;
+    }
+    let tok = rawTok;
+    if (!tok) continue;
+
+    // 连音线 / 圆滑线（可跨小节、跨行）
+    if (tok === '('){
+      const id = ++slurSeq;
+      sc.slurDepth[id] = slurStack.length;
+      slurStack.push(id);
+      continue;
+    }
+    if (tok === ')'){
+      if (slurStack.length) slurStack.pop();
+      else addWarning('多了一个 “)”，没有对应的 “(”');
+      continue;
+    }
+
+    if (tok === '$') continue;
+
+    // 反复记号：|: 反复开始，:| 反复结束（可组合写成 :|:）
+    if (/^[|:\]]+$/.test(tok) && tok.includes('|')){
+      const endRep = /:\|/.test(tok);
+      const startRep = /\|:/.test(tok);
+      if (cur.length){
+        if (endRep) cur.repEnd = true;
+        flush();
+      } else if (endRep){
+        const last = sc.measures[sc.measures.length - 1];
+        if (last) last.repEnd = true;
+      }
+      if (startRep) pendingRepStart = true;
+      if (pendingGraces.length){ addWarning('倚音后面没有主音，已忽略'); pendingGraces = []; }
+      continue;
+    }
+
+    // 反复房子（第 1、第 2 结尾）：[1] [2]
+    const mv = tok.match(/^\[([0-9]+)\]?$/);
+    if (mv){
+      pendingVolta = mv[1];
+      if (cur.length) addWarning('[' + mv[1] + '] 建议写在小节开头（小节线之后）');
+      continue;
+    }
+
+    // 倚音：{1,2}3（在 3 前加 1、2 两个倚音），或 {1,2} 单独写、后面跟主音
+    if (tok.startsWith('{')){
+      const closeIdx = tok.indexOf('}');
+      if (closeIdx < 0){ addWarning('倚音缺少 “}”：' + tok); continue; }
+      const inside = tok.slice(1, closeIdx);
+      const rest = tok.slice(closeIdx + 1);
+      for (const part of splitGraceNoteParts(inside)){
+        const gm = part.match(/^([#b]?)([0-7])([',]*)(_{0,2})$/);
+        if (!gm){ addWarning('倚音写法不对：“' + part + '”'); continue; }
+        const gacc = gm[1] === '#' ? 1 : gm[1] === 'b' ? -1 : 0;
+        const goct = (gm[3].match(/'/g) || []).length - (gm[3].match(/,/g) || []).length;
+        pendingGraces.push({ deg: +gm[2], acc: gacc, oct: goct });
+      }
+      if (!rest) continue;
+      tok = rest;
+    }
+
+    // 曲中转调：兼容 [1=G]、[K:G] 和 Dolce 的行内 [K:1=G]。
+    const mseg = tok.match(/^\[(?:(?:1\s*=\s*)|(?:K\s*[:：]\s*(?:1\s*=\s*)?))([A-Ga-g])\s*([#b]?)\]$/i);
+    if (mseg){
+      const kn = normalizeKey(mseg[1] + mseg[2]);
+      const pc = KEY_PC[kn];
+      if (pc !== undefined) switchKeySegment({ keyName: kn, keyPc: pc });
+      continue;
+    }
+
+    if (tok === '-'){
+      const last = cur[cur.length - 1];
+      if (last){ last.ext = (last.ext || 0) + 1; last.dur += 1; }
+      else addWarning('“-” 前面没有可延长的音符');
+      continue;
+    }
+
+    // Dolce 的演奏记号（!mp! !f! !fermata! 等）·去掉
+    tok = tok.replace(/![^!]*!/g, '');
+    if (!tok) continue;
+
+    const m = tok.match(/^([#b]?)([0-7])([',]*)(_{0,3})(\.{0,3})(-*)$/);
+    if (!m){ addWarning('无法识别：“' + tok + '”'); continue; }
+
+    const acc = m[1] === '#' ? 1 : m[1] === 'b' ? -1 : 0;
+    const deg = +m[2];
+    const oct = (m[3].match(/'/g) || []).length - (m[3].match(/,/g) || []).length;
+    const beams = m[4].length;
+    const dotCount = m[5].length;
+    const dotted = dotCount > 0;
+    const ext = m[6].length;
+    let base = beams === 0 ? 1 : beams === 1 ? 0.5 : beams === 2 ? 0.25 : 0.125;
+    if (dotCount) base *= 2 - Math.pow(0.5, dotCount);
+
+    const isRest = deg === 0;
+    if (isRest && pendingGraces.length){
+      addWarning('倚音后面没有主音，已忽略');
+      pendingGraces = [];
+    }
+    const it = { kind: isRest ? 'rest' : 'note', deg, acc, oct, beams, dotted, dotCount, baseDur: base, ext, dur: base + ext, seg };
+    if (!isRest && pendingGraces.length){ it.grace = pendingGraces; pendingGraces = []; }
+    if (slurStack.length) it.slurs = slurStack.slice();
+    if (!isRest) noteLog.push(it);
+    cur.push(it);
+  }
+  flush();
+  if (pendingGraces.length){ addWarning('结尾有未使用的倚音，已忽略', sc.measures.length || 1); pendingGraces = []; }
+  if (slurStack.length) addWarning('连音线 “(” 没有闭合', sc.measures.length || 1);
+  // 反复房子：确定每个房子的起止小节
+  const vstarts = [];
+  sc.measures.forEach((m, i) => { if (m.volta) vstarts.push({ i, label: m.volta }); });
+  sc.voltas = vstarts.map((vs, k) => {
+    let end = k + 1 < vstarts.length ? vstarts[k + 1].i - 1 : sc.measures.length - 1;
+    if (vs.label === '1'){
+      const re = sc.measures.findIndex((m, i) => i >= vs.i && i <= end && m.repEnd);
+      if (re >= 0) end = re;
+    }
+    return { start: vs.i, end, label: vs.label };
+  });
+
+  // 标出每一段（每个调）的第一个谱面项，用于在转调处画标注。
+  const segMarked = new Set();
+  for (const m of sc.measures) for (const it of m){
+    if (!segMarked.has(it.seg)){
+      segMarked.add(it.seg);
+      if (it.seg > 0) it.segStart = true;
+    }
+  }
+  sc.measures.forEach((m, mi) => m.forEach(it => { it.mi = mi; }));
+  return sc;
+}
+
+/* ============================================================
+   3. 音高 / 指法选择
+   ============================================================ */
+function segKeyPc(sc, it){ return (sc.segments[it.seg] || sc.segments[0]).keyPc; }
+function rawPitch(sc, it){ return 60 + segKeyPc(sc, it) + SEMI[it.deg] + (it.acc || 0) + 12 * it.oct; }
+
+function shiftForTarget(sc, targetPc){
+  const base = sc.segments[0].keyPc;
+  let d = ((targetPc - base) % 12 + 12) % 12;
+  if (d > 6) d -= 12;
+  return d;
+}
+
+function outCount(sc, shift){
+  let n = 0;
+  for (const m of sc.measures) for (const it of m){
+    if (it.kind !== 'note') continue;
+    const p = rawPitch(sc, it) + shift;
+    if (p < LO || p > HI) n++;
+  }
+  return n;
+}
+
+function chooseShift(sc){
+  const has = sc.measures.some(m => m.some(it => it.kind === 'note'));
+  if (!has) return 0;
+
+  let bestOct = { s: 0, out: outCount(sc, 0) };
+  for (const s of [-24, -12, 12, 24]){
+    const o = outCount(sc, s);
+    if (o < bestOct.out || (o === bestOct.out && Math.abs(s) < Math.abs(bestOct.s))) bestOct = { s, out: o };
+  }
+  if (bestOct.out === 0) return bestOct.s;
+
+  let bestKey = null;
+  for (let s = -11; s <= 11; s++){
+    if (s === 0) continue;
+    if (outCount(sc, s) !== 0) continue;
+    const pc = ((sc.segments[0].keyPc + s) % 12 + 12) % 12;
+    const val = Math.abs(s) * 3 + (KEY_ACC[pc] ?? 4) * 2;
+    if (!bestKey || val < bestKey.val) bestKey = { s, val };
+  }
+  if (bestKey) return bestKey.s;
+  return bestOct.s;
+}
+
+function noteName(midi){
+  const pc = ((midi % 12) + 12) % 12;
+  return PC_NAME[pc].replace('♭', 'b') + (Math.floor(midi / 12) - 1);
+}
+
+/* ============================================================
+   4. 排版
+   ============================================================ */
+function baseWidth(it){
+  let w = Math.min(80, Math.max(25, 15 + 20 * it.baseDur));
+  if (it.acc) w = Math.max(w, 34);        // 左侧升降号
+  const dc = it.dotCount || 0;
+  if (dc === 1) w = Math.max(w, 28);     // 右侧一个附点
+  // 双减号以上的附点：给右侧多出来的附点留宽度
+  return dc > 1 ? Math.max(w, 2 * (12 + (dc - 1) * 6 + 2)) : w;
+}
+function graceW(it){
+  return (it.grace && it.grace.length) ? it.grace.length * 11 : 0;
+}
+function itemWidth(it){
+  return baseWidth(it) + (it.ext || 0) * 20 + graceW(it);
+}
+
+function layout(sc, maxLow, maxBeams){
+  const maxW = PAGE_W - ML - MR;
+  const lines = [];
+  let line = { measures: [], width: 0 };
+  const flushLine = () => { if (line.measures.length){ lines.push(line); line = { measures: [], width: 0 }; } };
+
+  for (const meas of sc.measures){
+    let mw = MEASURE_GAP;
+    for (const it of meas) mw += itemWidth(it);
+    if (line.measures.length && line.width + mw > maxW) flushLine();
+    line.measures.push(meas);
+    line.width += mw;
+  }
+  flushLine();
+
+  lines.forEach((ln, idx) => {
+    ln.bars = [];
+    ln.measX = [];
+    const items = [];
+    let natural = ln.measures.length * MEASURE_GAP;
+    for (const meas of ln.measures) for (const it of meas){ items.push(it); natural += itemWidth(it); }
+
+    const isLastLine = idx === lines.length - 1;
+    const slack = isLastLine ? 0 : Math.max(0, maxW - natural);
+    const add = items.length ? slack / items.length : 0;
+
+    let x = ML;
+    for (const meas of ln.measures){
+      ln.measX.push(x);
+      for (const it of meas){
+        const bw = baseWidth(it), gw = graceW(it);
+        it.x = x;
+        it.w = bw + (it.ext || 0) * 20 + gw + add;
+        it.cx = x + gw + bw / 2 + add / 2;
+        x += it.w;
+      }
+      ln.bars.push(x);
+      x += MEASURE_GAP;
+    }
+    ln.items = items;
+  });
+  return lines;
+}
+
+/* —— 纵向自动排版 ——
+   简谱内部尺寸固定；每一行先算“数字上方实际存在的符号”最高到哪（above），
+   再算“数字下方实际存在的符号”最低到哪（below），然后整行统一放指法和歌词。 */
+function itemAboveRel(it){
+  let r = DIGIT_H;
+  if (it.oct > 0) r = Math.max(r, DIGIT_H + HIGH_DOT_TOP_FIRST + (it.oct - 1) * HIGH_DOT_STEP + HIGH_DOT_R);
+  if (it.grace){
+    for (const g of it.grace){
+      // 倚音数字本身也比主音数字高
+      r = Math.max(r, GRACE_BASE_ABOVE + GRACE_ASCENT);
+      if (g.oct > 0) r = Math.max(r, GRACE_BASE_ABOVE + 17 + (g.oct - 1) * 3 + 1.2);
+    }
+  }
+  return r;
+}
+function itemBelowRel(it){
+  let r = 0;
+  if (it.beams > 0) r = Math.max(r, BEAM_FIRST + (it.beams - 1) * BEAM_SPACE + BEAM_W / 2);
+  if (it.oct < 0){
+    // 规范：低音点在减时线下面；无减时线时才直接写在数字下面
+    const first = it.beams > 0
+      ? BEAM_FIRST + (it.beams - 1) * BEAM_SPACE + LOW_DOT_BELOW_BEAM
+      : LOW_DOT_FIRST;
+    r = Math.max(r, first + (-it.oct - 1) * LOW_DOT_STEP + LOW_DOT_R);
+  }
+  if (it.grace){
+    for (const g of it.grace){
+      if (g.oct < 0){
+        const first = GRACE_BEAM_FIRST + GRACE_BEAM_SPACE + GRACE_LOW_GAP - GRACE_BASE_ABOVE;
+        r = Math.max(r, first + (-g.oct - 1) * GRACE_LOW_STEP + GRACE_LOW_R);
+      }
+    }
+  }
+  return r;
+}
+function lineSlurInfo(sc, ln){
+  const slurGroups = new Map();
+  ln.items.forEach(it => {
+    if (!it.slurs) return;
+    for (const id of it.slurs){
+      if (!slurGroups.has(id)) slurGroups.set(id, []);
+      slurGroups.get(id).push(it);
+    }
+  });
+  let maxDepth = 0;
+  slurGroups.forEach((g, id) => {
+    maxDepth = Math.max(maxDepth, (sc.slurDepth && sc.slurDepth[id]) || 0);
+  });
+  const list = [];
+  slurGroups.forEach((g, id) => {
+    if (g.length < 2) return;
+    const x1 = g[0].cx, x2 = g[g.length - 1].cx;
+    if (x2 - x1 < 6) return;
+    let below = 0;
+    for (const it of g) below = Math.max(below, itemAboveRel(it));
+    const depth = (sc.slurDepth && sc.slurDepth[id]) || 0;
+    const y0Rel = below + SLUR_GAP + Math.max(0, maxDepth - depth) * SLUR_NEST_STEP;
+    list.push({ id, g, x1, x2, y0Rel, topRel: y0Rel + SLUR_H });
+  });
+  return { list, maxDepth };
+}
+/* 减时线按拍组连：同一拍出发的音符连成一组，跨拍就断；
+   复拍子（6/8 等）以复拍子的一组（三个八分）为一拍。 */
+function beamBeatUnit(sc){
+  const den = sc.timeDen || 4, num = sc.timeNum || 4;
+  const denomUnit = 4 / den;
+  if (den === 8 && num % 3 === 0) return denomUnit * 3;
+  if (den === 4 && num > 3 && num % 3 === 0) return denomUnit * 3;
+  return denomUnit;
+}
+function beamGroupsOfLine(sc, ln){
+  const beatUnit = beamBeatUnit(sc);
+  const groups = [];
+  for (const meas of ln.measures){
+    let t = 0, cur = null, curBeat = -1;
+    for (const it of meas){
+      const start = t;
+      t += it.dur;
+      if (!(it.beams > 0)){ cur = null; continue; }
+      if (it.kind === 'rest'){
+        // 休止符的减时线不跟音符连成一组
+        groups.push({ seg: it.seg, items: [it] });
+        cur = null;
+        continue;
+      }
+      const beatIdx = Math.floor((start + 1e-6) / beatUnit);
+      if (!cur || beatIdx !== curBeat || it.seg !== cur.seg){
+        cur = { seg: it.seg, items: [it] };
+        groups.push(cur);
+        curBeat = beatIdx;
+      } else {
+        cur.items.push(it);
+      }
+    }
+  }
+  return groups;
+}
+/* 反复房子的线只在“开始行”和“结束行”画：
+   跨三行及以上时，中间行不画横贯整行的房子线；中间行也不再为房子预留高度。
+   开始行只画左端竖折（不封口），结束行只画右端竖折（不封头）；同一行则两端都画。 */
+function voltaSegmentOnLine(sc, ln, v){
+  const mi0 = sc.measures.indexOf(ln.measures[0]);
+  if (mi0 < 0) return null;
+  const lastIdx = mi0 + ln.measures.length - 1;
+  if (v.end < mi0 || v.start > lastIdx) return null;
+  const firstLine = v.start >= mi0 && v.start <= lastIdx;
+  const lastLine = v.end >= mi0 && v.end <= lastIdx;
+  if (!firstLine && !lastLine) return null;
+  const s = Math.max(v.start, mi0), e = Math.min(v.end, lastIdx);
+  return { ls: s - mi0, le: e - mi0, firstLine, lastLine };
+}
+function computeLineVertical(sc, ln, shift){
+  let above = 0, below = 0, hasNotes = false, hasBlow = false;
+  ln.items.forEach((it, i) => {
+    above = Math.max(above, itemAboveRel(it));
+    below = Math.max(below, itemBelowRel(it));
+    if (it.kind === 'note'){
+      hasNotes = true;
+      const midi = rawPitch(sc, it) + shift;
+      if (midi < LO || midi > HI) hasBlow = true;
+    }
+  });
+  const sl = lineSlurInfo(sc, ln);
+  ln.slurInfo = sl.list;
+  ln.lineSlurMaxDepth = sl.maxDepth;
+  for (const s of sl.list) above = Math.max(above, s.topRel);
+
+  // 指法高度按“实际画出的最高符号”算。
+  // 小节号已移到小节线右上角（顶对齐小节线），不再算在谱子上方高度里。
+  // 反复房子：横线位于下方元素上方 6px，房号只在起始行；跨行时中间行不画房子线。
+  const mi0 = sc.measures.indexOf(ln.measures[0]);
+  let hasVoltaAny = false, hasVoltaLabel = false;
+  if (mi0 >= 0){
+    sc.voltas.forEach(v => {
+      const seg = voltaSegmentOnLine(sc, ln, v);
+      if (!seg) return;
+      hasVoltaAny = true;
+      if (seg.firstLine) hasVoltaLabel = true;
+    });
+  }
+  ln.hasAnn = hasVoltaAny;
+  const hasSegLabel = ln.items.some(it => it.segStart);
+  ln.hasSegLabel = hasSegLabel;
+  ln.belowTopRel = above;
+  ln.topExtentRel = above;
+  if (hasVoltaAny) ln.topExtentRel = Math.max(ln.topExtentRel, above + 6);
+  if (hasVoltaLabel) ln.topExtentRel = Math.max(ln.topExtentRel, above + 16);
+  // 转调文字放在所有音符上方；若本行还有房子，再叠到房子标注带上面，避免打架。
+  if (hasSegLabel) ln.topExtentRel = Math.max(ln.topExtentRel, above + (hasVoltaAny ? 38 : 20));
+  ln.bottomExtentRel = below;
+
+  let rows = 0;
+  for (const it of ln.items) if (it.lyricRows) rows = Math.max(rows, it.lyricRows.length);
+  ln.lyricRows = rows;
+  ln.hasNotes = hasNotes;
+  ln.hasBlow = hasBlow;
+
+  const iconBlockH = hasNotes
+    ? (hasBlow ? Math.max(ICON_TARGET_H, BLOW_LABEL_BASELINE + BLOW_LABEL_DESC) : ICON_TARGET_H)
+    : 0;
+  // 整行音符上方都没有标记时（above 就是数字本身的字形高），指法块与数字顶留 4；
+  // 有高音点 / 连音线 / 倚音等上方标记时，仍按原规则贴最高标记留 1。
+  const iconGap = above > DIGIT_H ? ICON_GAP : ICON_GAP_PLAIN;
+  ln.iconPart = hasNotes ? iconGap + iconBlockH : 0;   // 本行最上沿 → 简谱最高处
+  const afterBase = rows > 0
+    ? below + LYRIC_GAP + LYRIC_ASCENT + (rows - 1) * LYRIC_ROW_SPACING + LYRIC_DESCENT
+    : below;
+  ln.spanH = ln.iconPart + ln.topExtentRel + afterBase; // 本行最上沿 → 本行最低处
+}
+function positionLine(ln, y){
+  ln.top = y;
+  const base = y + ln.iconPart + ln.topExtentRel;
+  ln.base = base;
+  ln.iconTop = y;
+  ln.blowY = y + BLOW_LABEL_BASELINE;
+  // 小节线只画数字这一小段：高度 = 1.1 × 数字实际字形高，顶边对齐数字顶
+  ln.barTop = base - DIGIT_H;
+  ln.barBot = ln.barTop + DIGIT_H * 1.1;
+  // 小节号：顶对齐小节线顶部（8.5px Arial 数字实际字形上升 7px）
+  ln.barNumY = ln.barTop + 7;
+  if (ln.hasAnn){
+    // 房子横线放在标注带靠下处，上方放房号，下面只留短竖线，避免房底大片空白
+    ln.voltaY = base - ln.belowTopRel - 6;
+  }
+  if (ln.hasSegLabel){
+    // 转调文字：没有房子时放在最上方元素上 8px；有房子时叠到房号带上面。
+    ln.segLabelY = base - ln.belowTopRel - (ln.hasAnn ? 26 : 8);
+  }
+  ln.lyricY = base + ln.bottomExtentRel + LYRIC_GAP + LYRIC_ASCENT;
+}
+
+/* ============================================================
+   5. 绘制
+   ============================================================ */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 图标：内置（用户绘制的 12 孔图标）；画板（draw.html）保存过就用自定义的 */
+const BUILTIN_ICON = {
+  w: 600, h: 450,
+  body: 'M260.7 270.3 L272.9 267.7 L278.3 262.3 L278.8 245.8 L277.2 231.9 L271.3 206.9 L274 186.6 L279.9 174.3 L291.6 160.5 L303.3 138.6 L323.1 118.3 L341.7 99.7 L360.4 85.3 L378 66.1 L395.1 53.8 L399.9 44.2 L395.1 40.5 L386.5 39.4 L366.3 42.6 L341.7 49 L315.6 59.7 L279.3 74.6 L256.4 87.4 L223.3 103.4 L187.6 123.1 L167.9 137.5 L148.7 151.4 L135.3 164.7 L120.9 179.1 L114.5 196.2 L120.4 210.1 L130.5 217.5 L143.9 216.5 L155.1 215.4 L173.7 215.9 L193.5 217 L207.9 222.3 L218.5 226.6 L228.1 234.1 L236.1 245.3 L244.7 257 L250.5 264.5 Z',
+  holes: {
+    LI: [149.7, 189.3], LM: [184.4, 168.5], LR: [215.9, 146.1], LP: [239.3, 122.1],
+    RI: [274, 137.5], RM: [322.5, 86.3], RR: [296.4, 110.9], RP: [350.3, 70.9],
+    LS: [202.5, 192.5], RS: [276.1, 93.3], LT: [199.3, 252.2], RT: [306, 202.6]
+  },
+  r: 13, rs: 9
+};
+let CUSTOM_ICON = null;
+try{
+  const raw = appStorage.getItem('ocarina12.icon.v1');
+  if (raw){
+    const o = JSON.parse(raw);
+    if (o && o.body && o.holes) CUSTOM_ICON = o;
+  }
+}catch(e){}
+if (!CUSTOM_ICON) CUSTOM_ICON = BUILTIN_ICON;
+
+let iconBBoxCache = null;
+
+function pathBBox(d){
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '10');
+  svg.setAttribute('height', '10');
+  svg.style.position = 'absolute';
+  svg.style.left = '-9999px';
+  svg.style.top = '-9999px';
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', d);
+  svg.appendChild(p);
+  document.body.appendChild(svg);
+  let b;
+  try{
+    const bb = p.getBBox();
+    b = { x: bb.x, y: bb.y, w: bb.width, h: bb.height };
+  }catch(e){
+    b = { x: 0, y: 0, w: 600, h: 450 };
+  }
+  svg.remove();
+  return b;
+}
+
+function iconGeo(){
+  let geo;
+  if (CUSTOM_ICON){
+    geo = {
+      w: CUSTOM_ICON.w || 600,
+      h: CUSTOM_ICON.h || 450,
+      body: CUSTOM_ICON.body,
+      holes: Object.assign({}, CUSTOM_ICON.holes),
+      r: CUSTOM_ICON.r || 13,
+      rs: CUSTOM_ICON.rs || 9,
+      stroke: (CUSTOM_ICON.w || 600) * 0.016
+    };
+  } else {
+    geo = {
+      w: OCARINA_W, h: 54, body: OCARINA_BODY,
+      holes: Object.assign({}, OCARINA_HOLE, OCARINA_THUMB),
+      r: 3.0, rs: 2.0, stroke: 1.6
+    };
+  }
+
+  // 按“轮廓 + 所有孔”的实际外接框取中心，保证图形在数字正下方居中
+  const key = geo.body + '|' + geo.w + '|' + geo.h;
+  if (!iconBBoxCache || iconBBoxCache.key !== key){
+    const bb = pathBBox(geo.body);
+    let minX = bb.x, minY = bb.y, maxX = bb.x + bb.w, maxY = bb.y + bb.h;
+    for (const id in geo.holes){
+      const [x, y] = geo.holes[id];
+      const rr = (id === 'LS' || id === 'RS') ? geo.rs : (id === 'LT' || id === 'RT') ? geo.r * 0.8 : geo.r;
+      minX = Math.min(minX, x - rr);
+      maxX = Math.max(maxX, x + rr);
+      minY = Math.min(minY, y - rr);
+      maxY = Math.max(maxY, y + rr);
+    }
+    iconBBoxCache = {
+      key,
+      minX, minY,
+      w: Math.max(maxX - minX, 1),
+      h: Math.max(maxY - minY, 1)
+    };
+  }
+  geo.bbox = iconBBoxCache;
+  return geo;
+}
+
+/* 实心=按住，空心=放开，半实心=半孔；未设定=灰色虚线 */
+function fingerIcon(cx, top, st, color, opt){
+  opt = opt || {};
+  const geo = iconGeo();
+  const targetW = opt.width || 47;
+  const targetH = opt.height || 30;
+  const bb = geo.bbox;
+  const s = Math.min(targetW / bb.w, targetH / bb.h);
+  const tx = cx - (bb.minX + bb.w / 2) * s;
+  const ty = top + (targetH - bb.h * s) / 2 - bb.minY * s;
+  const sw = geo.stroke;
+  const parts = [`<g transform="translate(${tx.toFixed(2)},${ty.toFixed(2)}) scale(${s.toFixed(4)})">`];
+  parts.push(`<path d="${geo.body}" fill="#fafafa" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round"/>`);
+
+  for (const id of HOLE_IDS){
+    const pos = geo.holes[id];
+    if (!pos) continue;
+    const x = pos[0], y = pos[1];
+    const r = (id === 'LS' || id === 'RS') ? geo.rs : (id === 'LT' || id === 'RT') ? geo.r * 0.8 : geo.r;
+    const v = st ? (st[id] ?? 0) : -1;
+    const attrs = opt.interactive ? ` data-hole="${id}" data-note="${opt.note}" style="cursor:pointer"` : '';
+    const hw = Math.max(r * 0.38, 0.6);
+    const rf = r.toFixed(2);
+    if (v === 1){
+      parts.push(`<circle cx="${x}" cy="${y}" r="${rf}" fill="${color}"${attrs}/>`);
+    } else if (v === 0){
+      parts.push(`<circle cx="${x}" cy="${y}" r="${rf}" fill="#fff" stroke="${color}" stroke-width="${hw.toFixed(2)}"${attrs}/>`);
+    } else if (v === 0.5){
+      parts.push(`<circle cx="${x}" cy="${y}" r="${rf}" fill="#fff" stroke="${color}" stroke-width="${hw.toFixed(2)}"${attrs}/>` +
+        `<path d="M${x} ${(y-r).toFixed(2)} A ${rf} ${rf} 0 0 1 ${x} ${(y+r).toFixed(2)} Z" fill="${color}"/>`);
+    } else {
+      parts.push(`<circle cx="${x}" cy="${y}" r="${rf}" fill="none" stroke="#c9ced4" stroke-width="${hw.toFixed(2)}"
+        stroke-dasharray="${(r*0.55).toFixed(1)} ${(r*0.5).toFixed(1)}"${attrs}/>`);
+    }
+  }
+  parts.push('</g>');
+  return parts.join('');
+}
+
+function renderPage(sc, shift, lines, pageNo, totalPages, opts){
+  const out = [];
+  out.push(`<rect x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" fill="#fff"/>`);
+
+  const basePc = ((sc.segments[0].keyPc + shift) % 12 + 12) % 12;
+  const mp = getMarginPx();
+  const hdrTop = mp.top / scoreFontScale + TITLE_TOP_OFFSET;       // 首页标题基线：标题顶跟随上边距
+
+  if (pageNo === 0){
+    if (sc.title){
+      out.push(`<text x="${PAGE_W/2}" y="${hdrTop}" text-anchor="middle" font-size="23" font-weight="600"
+        font-family="'Microsoft YaHei',sans-serif" fill="#111">${esc(sc.title)}</text>`);
+    }
+    out.push(`<text x="${ML}" y="${hdrTop + 32}" font-size="12.5" fill="#555"
+      font-family="'Microsoft YaHei',sans-serif">1=${PC_NAME[basePc]}　${sc.timeNum}/${sc.timeDen}　十二孔陶笛（AC）· ${PC_NAME[basePc]}调指法</text>`);
+    if (shift !== 0){
+      const txt = `原谱 1=${sc.segments[0].keyName}，为适配音域已移${shift > 0 ? '高' : '低'} ${Math.abs(shift)} 个半音`;
+      out.push(`<text x="${PAGE_W - MR}" y="${hdrTop + 32}" text-anchor="end" font-size="11" fill="#9aa1a9"
+        font-family="'Microsoft YaHei',sans-serif">${esc(txt)}</text>`);
+    }
+    // 换指法图例
+    if (sc.segments.length > 1){
+      let lx = ML;
+      sc.segments.forEach((sg, i) => {
+        const col = SEG_COLORS[i % SEG_COLORS.length];
+        const nm = PC_NAME[((sg.keyPc + shift) % 12 + 12) % 12];
+        out.push(`<circle cx="${(lx + 3).toFixed(1)}" cy="${hdrTop + 50}" r="3.2" fill="${col}"/>`);
+        out.push(`<text x="${(lx + 11).toFixed(1)}" y="${hdrTop + 54}" font-size="11" fill="#555"
+          font-family="'Microsoft YaHei',sans-serif">1=${nm}（原1=${esc(sg.keyName)}）</text>`);
+        lx += 118;
+      });
+    }
+  }
+
+  lines.forEach((ln, li) => {
+    const base = ln.base;
+    const isLastLine = (pageNo === totalPages - 1) && li === lines.length - 1;
+    const repeatDotA = ln.barTop + (ln.barBot - ln.barTop) * 0.28;
+    const repeatDotB = ln.barTop + (ln.barBot - ln.barTop) * 0.72;
+
+    // 每小节一个透明定位框：左侧警告点击后滚动定位并短暂高亮（不拦截鼠标）。
+    ln.measures.forEach((meas, bi) => {
+      const mi = sc.measures.indexOf(meas);
+      if (mi < 0) return;
+      const x1 = ln.measX[bi] - 2, x2 = ln.bars[bi] + 2;
+      out.push(`<rect class="measure-hit" data-measure="${mi + 1}" x="${x1.toFixed(1)}" y="${ln.top.toFixed(1)}" width="${(x2 - x1).toFixed(1)}" height="${ln.spanH.toFixed(1)}" fill="none"/>`);
+    });
+
+    // 反复房子（1. / 2. 结尾）
+    sc.voltas.forEach(v => {
+      const seg = voltaSegmentOnLine(sc, ln, v);
+      if (!seg) return;
+      const x1 = ln.measX[seg.ls], x2 = ln.bars[seg.le];
+      const y = ln.voltaY;
+      // 开始行才有左端竖折；结束行才有右端竖折；跨行时中间行整段不画
+      let d = `M ${x1.toFixed(1)} ${y.toFixed(1)} L ${x2.toFixed(1)} ${y.toFixed(1)}`;
+      if (seg.firstLine) d = `M ${x1.toFixed(1)} ${(y + 4).toFixed(1)} L ${x1.toFixed(1)} ${y.toFixed(1)} L ${x2.toFixed(1)} ${y.toFixed(1)}`;
+      if (seg.lastLine) d += ` L ${x2.toFixed(1)} ${(y + 4).toFixed(1)}`;
+      out.push(`<path d="${d}" fill="none" stroke="#222" stroke-width="1.1"/>`);
+      if (seg.firstLine){
+        const numAtStart = v.start + 1;
+        const lblX = x1 + ((numAtStart === 1 || numAtStart % 5 === 0) ? 24 : 14);
+        out.push(`<text x="${lblX.toFixed(1)}" y="${(y - 2).toFixed(1)}" font-size="10.5" font-weight="600"
+          font-family="Arial,sans-serif" fill="#222">${esc(v.label)}.</text>`);
+      }
+    });
+
+    // 行首小节线：给行首的小节号一个紧贴的分隔线，也补齐小节分隔
+    out.push(`<line x1="${(ln.measX[0] - MEASURE_GAP).toFixed(1)}" y1="${ln.barTop}" x2="${(ln.measX[0] - MEASURE_GAP).toFixed(1)}" y2="${ln.barBot}" stroke="#222" stroke-width="1.2"/>`);
+
+    // 小节号：移到所在小节的前一条分隔线紧贴的右上角，顶对齐分隔线顶部
+    ln.measures.forEach((meas, bi) => {
+      const num = sc.measures.indexOf(meas) + 1;
+      if (num === 1 || num % 5 === 0){
+        const sepX = bi === 0 ? ln.measX[0] - MEASURE_GAP : ln.bars[bi - 1];
+        const afterEndRepeat = bi > 0 && ln.measures[bi - 1].repEnd;
+        out.push(`<text x="${(sepX + (afterEndRepeat ? 8 : 2)).toFixed(1)}" y="${ln.barNumY.toFixed(1)}" font-size="8.5"
+          fill="#9aa1a9" font-family="Arial,sans-serif">${num}</text>`);
+      }
+    });
+
+    ln.bars.forEach((x, bi) => {
+      const lastBar = isLastLine && bi === ln.bars.length - 1;
+      out.push(`<line x1="${x}" y1="${ln.barTop}" x2="${x}" y2="${ln.barBot}" stroke="#222" stroke-width="1.2"/>`);
+      if (lastBar) out.push(`<line x1="${x + 5}" y1="${ln.barTop}" x2="${x + 5}" y2="${ln.barBot}" stroke="#222" stroke-width="3.2"/>`);
+      const meas = ln.measures[bi];
+      if (meas && meas.repEnd){
+        // 反复结束：两点 + 细线 + 粗线
+        out.push(`<line x1="${(x + 4).toFixed(1)}" y1="${ln.barTop}" x2="${(x + 4).toFixed(1)}" y2="${ln.barBot}" stroke="#222" stroke-width="3.2"/>`);
+        out.push(`<circle cx="${(x - 7).toFixed(1)}" cy="${repeatDotA.toFixed(1)}" r="2" fill="#222"/>`);
+        out.push(`<circle cx="${(x - 7).toFixed(1)}" cy="${repeatDotB.toFixed(1)}" r="2" fill="#222"/>`);
+      }
+    });
+
+    // 反复开始记号（|:）
+    ln.measures.forEach((meas, bi) => {
+      if (!meas || !meas.repStart) return;
+      const x0 = bi === 0 ? ln.measX[0] - MEASURE_GAP : ln.bars[bi - 1];
+      // 反复开始：粗线 + 细线 + 两点
+      out.push(`<line x1="${(x0 - 4).toFixed(1)}" y1="${ln.barTop}" x2="${(x0 - 4).toFixed(1)}" y2="${ln.barBot}" stroke="#222" stroke-width="3.2"/>`);
+      // 同一个小节若显示小节号（在分隔线右上角），反复冒号两点下移，避免和数字重叠
+      const num = sc.measures.indexOf(meas) + 1;
+      const showNum = (num === 1 || num % 5 === 0);
+      const dotA = showNum ? ln.barTop + (ln.barBot - ln.barTop) * 0.58 : repeatDotA;
+      const dotB = showNum ? ln.barTop + (ln.barBot - ln.barTop) * 0.86 : repeatDotB;
+      out.push(`<circle cx="${(x0 + 7).toFixed(1)}" cy="${dotA.toFixed(1)}" r="2" fill="#222"/>`);
+      out.push(`<circle cx="${(x0 + 7).toFixed(1)}" cy="${dotB.toFixed(1)}" r="2" fill="#222"/>`);
+    });
+
+    // 减时线：按拍组连，一组只画一遍（相邻音符共用一条线，不再重复叠画）
+    for (const grp of beamGroupsOfLine(sc, ln)){
+      const items = grp.items;
+      const color = SEG_COLORS[grp.seg % SEG_COLORS.length];
+      let maxBeams = 0;
+      for (const it of items) maxBeams = Math.max(maxBeams, it.beams);
+      for (let k = 0; k < maxBeams; k++){
+        let runX1 = null, runX2 = null;
+        const drawRun = () => {
+          if (runX1 === null) return;
+          const y = base + BEAM_FIRST + k * BEAM_SPACE;
+          out.push(`<line x1="${runX1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${runX2.toFixed(1)}" y2="${y.toFixed(1)}"
+            stroke="${color}" stroke-width="${BEAM_W}" stroke-linecap="round"/>`);
+          runX1 = runX2 = null;
+        };
+        for (const it of items){
+          if (it.beams > k){
+            if (runX1 === null) runX1 = it.cx - 9;
+            runX2 = it.cx + 9;
+          } else {
+            drawRun();
+          }
+        }
+        drawRun();
+      }
+    }
+
+    ln.items.forEach((it, idx) => {
+      const cx = it.cx;
+      const color = SEG_COLORS[it.seg % SEG_COLORS.length];
+      const midi = it.kind === 'note' ? rawPitch(sc, it) + shift : null;
+      const lowDots = it.oct < 0 ? -it.oct : 0;
+
+      // 倚音：小字写在主音左侧
+      if (it.grace && it.grace.length){
+        const gbase = base - GRACE_BASE_ABOVE, gn = it.grace.length;
+        it.grace.forEach((g, gi) => {
+          const gx = cx - 14 - (gn - 1 - gi) * 11;
+          out.push(`<text x="${gx.toFixed(1)}" y="${gbase}" text-anchor="middle" font-size="13"
+            font-family="Arial,'Microsoft YaHei',sans-serif" fill="${color}">${g.deg}</text>`);
+          if (g.acc){
+            out.push(`<text x="${(gx - 6).toFixed(1)}" y="${(gbase - 2).toFixed(1)}" text-anchor="end" font-size="10"
+              font-family="Arial,sans-serif" fill="${color}">${g.acc > 0 ? '♯' : '♭'}</text>`);
+          }
+          for (let k = 0; k < g.oct; k++)
+            out.push(`<circle cx="${gx.toFixed(1)}" cy="${(gbase - 17 - k * 3).toFixed(1)}" r="1.2" fill="${color}"/>`);
+          // 倚音下方两条减时线
+          for (let k = 0; k < 2; k++){
+            const gy = gbase + GRACE_BEAM_FIRST + k * GRACE_BEAM_SPACE;
+            out.push(`<line x1="${(gx - 4.5).toFixed(1)}" y1="${gy.toFixed(1)}" x2="${(gx + 4.5).toFixed(1)}" y2="${gy.toFixed(1)}"
+              stroke="${color}" stroke-width="1.1" stroke-linecap="round"/>`);
+          }
+          // 低音点在倚音的减时线下面
+          for (let k = 0; k < -g.oct; k++){
+            const dy = gbase + GRACE_BEAM_FIRST + GRACE_BEAM_SPACE + GRACE_LOW_GAP + k * GRACE_LOW_STEP;
+            out.push(`<circle cx="${gx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${GRACE_LOW_R}" fill="${color}"/>`);
+          }
+        });
+      }
+
+      out.push(`<text x="${cx}" y="${base}" text-anchor="middle" font-size="24" font-weight="500"
+        font-family="Arial,'Microsoft YaHei',sans-serif" fill="${it.kind === 'rest' ? (fadeRests ? '#8a8f95' : color) : color}">${it.kind === 'rest' ? '0' : it.deg}</text>`);
+
+      if (it.acc){
+        out.push(`<text x="${(cx - 12).toFixed(1)}" y="${base - 3}" text-anchor="end" font-size="16"
+          font-weight="600" font-family="Arial,sans-serif" fill="${color}">${it.acc > 0 ? '♯' : '♭'}</text>`);
+      }
+
+      if (it.dotted){
+        const dc = it.dotCount || 1;
+        for (let k = 0; k < dc; k++)
+          out.push(`<circle cx="${(cx + 12 + k * 6).toFixed(1)}" cy="${base - 6}" r="2" fill="${color}"/>`);
+      }
+
+      for (let k = 0; k < (it.ext || 0); k++){
+        const x = cx + baseWidth(it) / 2 + 4 + k * 20;
+        out.push(`<line x1="${x}" y1="${base - 8}" x2="${x + 13}" y2="${base - 8}" stroke="${color}" stroke-width="2.1" stroke-linecap="round"/>`);
+      }
+
+      for (let k = 0; k < it.oct; k++)
+        out.push(`<circle cx="${cx}" cy="${(base - DIGIT_H - HIGH_DOT_TOP_FIRST - k * HIGH_DOT_STEP).toFixed(1)}" r="${HIGH_DOT_R}" fill="${color}"/>`);
+      {
+        const lowFirst = it.beams > 0
+          ? BEAM_FIRST + (it.beams - 1) * BEAM_SPACE + LOW_DOT_BELOW_BEAM
+          : LOW_DOT_FIRST;
+        for (let k = 0; k < lowDots; k++)
+          out.push(`<circle cx="${cx}" cy="${(base + lowFirst + k * LOW_DOT_STEP).toFixed(1)}" r="${LOW_DOT_R}" fill="${color}"/>`);
+      }
+
+      if (midi != null){
+        const inR = midi >= LO && midi <= HI;
+        let st = inR ? FINGERING[midi] : null;
+        // 超出音域：统一改用最低音（弱吹）/最高音（强吹）的指法，并在下面小字标注
+        if (!inR && midi < LO) st = FINGERING[LO] || null;
+        if (!inR && midi > HI) st = FINGERING[HI] || null;
+        out.push(fingerIcon(cx, ln.iconTop, st, color));
+        if (!inR){
+          const blowTxt = midi < LO ? '弱吹' : '强吹';
+          out.push(`<text x="${cx.toFixed(1)}" y="${ln.blowY.toFixed(1)}" text-anchor="middle"
+            font-size="8.5" fill="#b45309" font-family="'Microsoft YaHei',sans-serif">${blowTxt}</text>`);
+        }
+      }
+
+      if (it.lyricRows){
+        it.lyricRows.forEach((ly, r) => {
+          if (!ly) return;
+          out.push(`<text x="${cx}" y="${(ln.lyricY + r * LYRIC_ROW_SPACING).toFixed(1)}" text-anchor="middle" font-size="12.5" fill="#333"
+            font-family="'Microsoft YaHei',sans-serif">${esc(ly)}</text>`);
+        });
+      }
+
+      // 曲中转调：在换调后的第一个谱面项上方直接标出实际要吹的调（已含整体移调），
+      // 音符、减时线、倚音和指法图都用该段的新调计算。
+      if (it.segStart){
+        const sg = sc.segments[it.seg] || sc.segments[0];
+        const playedPc = ((sg.keyPc + shift) % 12 + 12) % 12;
+        out.push(`<text x="${cx.toFixed(1)}" y="${ln.segLabelY.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600"
+          font-family="Arial,'Microsoft YaHei',sans-serif" fill="${color}">转 1=${esc(PC_NAME[playedPc])}</text>`);
+      }
+    });
+
+    // 连音线：2 个音 = 一段弧；3 个及以上 = 两端弧 + 中间直线；高度 10，最低点距下方最高元素 1
+    (ln.slurInfo || []).forEach(s => {
+      const g = s.g, x1 = s.x1, x2 = s.x2;
+      const y0 = base - s.y0Rel;
+      const top = y0 - SLUR_H;
+      const color = SEG_COLORS[g[0].seg % SEG_COLORS.length];
+      let d;
+      if (g.length === 2){
+        d = `M ${x1.toFixed(1)} ${y0.toFixed(1)} Q ${((x1 + x2) / 2).toFixed(1)} ${(y0 - 2 * SLUR_H).toFixed(1)} ${x2.toFixed(1)} ${y0.toFixed(1)}`;
+      } else {
+        const w = Math.min(16, (x2 - x1) / 3);
+        d = `M ${x1.toFixed(1)} ${y0.toFixed(1)} Q ${(x1 + w / 2).toFixed(1)} ${top.toFixed(1)} ${(x1 + w).toFixed(1)} ${top.toFixed(1)} ` +
+            `L ${(x2 - w).toFixed(1)} ${top.toFixed(1)} Q ${(x2 - w / 2).toFixed(1)} ${top.toFixed(1)} ${x2.toFixed(1)} ${y0.toFixed(1)}`;
+      }
+      out.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>`);
+    });
+  });
+
+  if (!opts || !opts.noFooter){
+    out.push(`<text x="${ML}" y="${PAGE_H - 22}" font-size="10.5" fill="#a3a9b0"
+      font-family="'Microsoft YaHei',sans-serif">实心 = 按住　空心 = 放开　半实心 = 半孔　（两排 = 左右手四指，小孔 = 副孔，下方两孔 = 拇指孔，吹嘴朝下）</text>`);
+    if (totalPages > 1){
+      out.push(`<text x="${PAGE_W - MR}" y="${PAGE_H - 22}" text-anchor="end" font-size="10.5" fill="#a3a9b0"
+        font-family="'Microsoft YaHei',sans-serif">${pageNo + 1} / ${totalPages}</text>`);
+    }
+  }
+  return out.join('\n');
+}
+
+/* ============================================================
+   6. 主流程
+   ============================================================ */
+const $ = id => document.getElementById(id);
+
+const SAMPLE = [
+  'T: 全要素示例',
+  '1=C 4/4',
+  '',
+  "1__ 2__ 3_ 5,__ 6,__ 5,_ 3 2 | {1}2 {3}4 5 6 | (5 (6 1') 2') | 4 #4 5 b7 |",
+  "1' 2' 3' 5'' | 1__ 2__ 3__ 4__ 5__ 6__ 7__ 1'__ 2 3 | |: (1' 2' 3' 2') |",
+  "7__ 6__ 5__ 4__ 3 2 1 | [1] 4 5 6 7 :| [2] 1' - - - |",
+  '',
+  'w: ' + '全 要 素 谱 面 示 例 歌 词 '.repeat(7).trim(),
+  'w: ' + '第 二 段 歌 词 示 例 逐 字 对 齐 '.repeat(6).trim()
+].join('\n');
+
+const SAMPLE_MOD = [
+  'T: 转调示例（《送别》片段）',
+  '1=C 4/4',
+  '',
+  '5 3 5 1\' | 7 6 5 - | 5 1 2 3 | 2 - - - |',
+  '[1=G] 1 2 3 5 | 3 2 1 - | 2 1 6, 5, | 5, - - - |',
+  '',
+  'w: 长 亭 外 古 道 边 芳 草 碧 连 天 晚 风 拂 柳 笛 声 残 夕 阳 山 外 山'
+].join('\n');
+
+const SAMPLE_FEATURES = [
+  'T: 连音线 / 反复 / 倚音 示例',
+  '1=C 4/4',
+  '',
+  '|: (5 6 1\' 2\') | {5}3 3 2 1 | [1] (2 3 4 #4) :| [2] 5 - - - |',
+  '',
+  'w: 连 音 线 示 例 反 复 记 号 倚 音 示 例'
+].join('\n');
+
+let lastRender = null;
+let lastWarnItems = [];
+let forcedKeyPc = null;
+let fadeRests = false;          // 空拍 0 默认与音符同色；勾选“空拍 0 淡显”才变灰
+let stageZoom = 1;
+const STAGE_ZOOM_MIN = 0.25, STAGE_ZOOM_MAX = 3.5;
+let srcZoom = 1;                 // 左侧校对区字号缩放
+const SRC_BASE_FONT = 13, SRC_ZOOM_MIN = 0.75, SRC_ZOOM_MAX = 2.4;
+const DRAFT_KEY = 'ocarina12.draft.v1';
+let srcHistory = [], srcHistIdx = -1, srcHistTimer = null, draftTimer = null;
+
+/* ============================================================
+   5.5 提示条 / 设置 / 主题 / 历史记录
+   ============================================================ */
+let toastTimer = null;
+function showToast(message, kind){
+  const el = $('toast');
+  window.__lastToast = String(message || '');
+  window.__lastToastKind = kind || 'ok';
+  if (!el) return;
+  el.textContent = window.__lastToast;
+  el.className = 'on' + (kind === 'err' ? ' err' : kind === 'info' ? ' info' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 6200);
+}
+
+const SETTINGS_KEY = 'ocarina12.settings.v1';
+const DEFAULT_LIGHT_BG = '#eceef1';
+const DEFAULT_THEME = 'light';
+let desktopInfoCache = null;
+function getDesktopInfo(){
+  if (desktopInfoCache) return desktopInfoCache;
+  try {
+    if (window.ocarinaDesktop && typeof window.ocarinaDesktop.info === 'function') desktopInfoCache = window.ocarinaDesktop.info();
+  } catch(e){}
+  return desktopInfoCache;
+}
+function loadAppSettings(){
+  try {
+    const o = JSON.parse(appStorage.getItem(SETTINGS_KEY) || 'null');
+    if (o && typeof o === 'object'){
+      return {
+        theme: (o.theme === 'light' || o.theme === 'dark' || o.theme === 'system') ? o.theme : DEFAULT_THEME,
+        lightBg: /^#[0-9a-fA-F]{6}$/.test(String(o.lightBg || '')) ? String(o.lightBg).toLowerCase() : DEFAULT_LIGHT_BG,
+        cacheDir: typeof o.cacheDir === 'string' ? o.cacheDir : ''
+      };
+    }
+  } catch(e){}
+  return { theme: DEFAULT_THEME, lightBg: DEFAULT_LIGHT_BG, cacheDir: '' };
+}
+let appSettings = loadAppSettings();
+function saveAppSettings(){
+  try { appStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings)); } catch(e){}
+}
+function effectiveTheme(){
+  if (appSettings.theme === 'system'){
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch(e){ return 'light'; }
+  }
+  return appSettings.theme;
+}
+function applyTheme(){
+  const actual = effectiveTheme();
+  document.documentElement.dataset.theme = actual;
+  if (actual === 'dark') document.documentElement.style.removeProperty('--bg');
+  else document.documentElement.style.setProperty('--bg', appSettings.lightBg);
+  try { if (window.ocarinaDesktop && typeof window.ocarinaDesktop.setTheme === 'function') window.ocarinaDesktop.setTheme(appSettings.theme); } catch(e){}
+}
+function updateSettingsUI(){
+  const themeEl = $('selTheme'); if (themeEl) themeEl.value = appSettings.theme;
+  const bgEl = $('settingsBgColor'); if (bgEl) bgEl.value = appSettings.lightBg;
+  const cacheEl = $('settingsCachePath');
+  if (cacheEl){
+    if (appSettings.cacheDir){
+      cacheEl.textContent = appSettings.cacheDir;
+    } else {
+      const info = getDesktopInfo();
+      cacheEl.textContent = '（未设置）导出默认从系统「下载」开始' +
+        (info && info.downloadsDir ? '：' + info.downloadsDir : '') +
+        '；识谱缓存放在软件数据目录的 ocr-tmp 子文件夹。';
+    }
+  }
+  const dataPath = $('desktopDataPath');
+  const dataInfo = $('desktopDataInfo');
+  if (dataPath && dataInfo && getDesktopInfo()){
+    dataPath.textContent = getDesktopInfo().dataDir || '';
+    dataInfo.style.display = 'block';
+    const fallback = $('desktopDataFallback'); if (fallback) fallback.style.display = 'none';
+  }
+}
+async function chooseExportDirectory(title){
+  if (window.ocarinaDesktop && typeof window.ocarinaDesktop.chooseExportDir === 'function'){
+    return await window.ocarinaDesktop.chooseExportDir({ title: title || '选择文件夹' });
+  }
+  return null;
+}
+function initSettingsUI(){
+  const themeEl = $('selTheme'), bgEl = $('settingsBgColor');
+  if (themeEl) themeEl.addEventListener('change', e => {
+    appSettings.theme = e.target.value;
+    saveAppSettings(); applyTheme(); updateSettingsUI();
+  });
+  if (bgEl) bgEl.addEventListener('input', e => {
+    if (!/^#[0-9a-fA-F]{6}$/.test(e.target.value)) return;
+    appSettings.lightBg = e.target.value.toLowerCase();
+    saveAppSettings(); applyTheme();
+  });
+  if ($('btnBgColorReset')) $('btnBgColorReset').addEventListener('click', () => {
+    appSettings.lightBg = DEFAULT_LIGHT_BG;
+    saveAppSettings(); applyTheme(); updateSettingsUI();
+    showToast('已恢复默认背景颜色');
+  });
+  if ($('btnChooseCacheDir')) $('btnChooseCacheDir').addEventListener('click', async () => {
+    if (!window.ocarinaDesktop || typeof window.ocarinaDesktop.chooseExportDir !== 'function'){
+      showToast('选择缓存位置仅在桌面软件中可用', 'err'); return;
+    }
+    const dir = await chooseExportDirectory('选择默认缓存位置');
+    if (!dir) return;
+    appSettings.cacheDir = dir;
+    saveAppSettings(); updateSettingsUI();
+    showToast('默认缓存位置已设为：' + dir);
+  });
+  if ($('btnResetCacheDir')) $('btnResetCacheDir').addEventListener('click', () => {
+    appSettings.cacheDir = '';
+    saveAppSettings(); updateSettingsUI();
+    showToast('已恢复默认缓存位置');
+  });
+  if ($('btnOpenDataDir')) $('btnOpenDataDir').addEventListener('click', () => {
+    try { if (window.ocarinaDesktop && window.ocarinaDesktop.openDataDir) window.ocarinaDesktop.openDataDir(); } catch(e){}
+  });
+  try {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', () => { if (appSettings.theme === 'system') applyTheme(); });
+  } catch(e){}
+  updateSettingsUI();
+  applyTheme();
+}
+
+/* 历史记录：自动保存最近编辑过的谱面文本（不保存字号/页边距等排版设置）。 */
+const HISTORY_KEY = 'ocarina12.history.v1';
+const HISTORY_MAX = 60;
+let historyCaptureTimer = null;
+function loadScoreHistory(){
+  try {
+    const a = JSON.parse(appStorage.getItem(HISTORY_KEY) || '[]');
+    if (!Array.isArray(a)) return [];
+    return a.filter(h => h && typeof h.source === 'string' && typeof h.id === 'string')
+      .map(h => ({ id: h.id, title: String(h.title || '未命名谱面'), source: h.source,
+        at: Number(h.at) || 0, pages: Number(h.pages) || 0, notes: Number(h.notes) || 0 }))
+      .sort((x, y) => y.at - x.at).slice(0, HISTORY_MAX);
+  } catch(e){ return []; }
+}
+let scoreHistory = loadScoreHistory();
+function persistScoreHistory(){
+  try { appStorage.setItem(HISTORY_KEY, JSON.stringify(scoreHistory)); } catch(e){}
+}
+function formatHistoryTime(ts){
+  const d = new Date(Number.isFinite(+ts) ? +ts : Date.now());
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function renderHistoryList(){
+  const wrap = $('historyList'); if (!wrap) return;
+  const badge = $('historyCount'); if (badge) badge.textContent = String(scoreHistory.length);
+  if (!scoreHistory.length){
+    wrap.innerHTML = '<div class="hist-empty">还没有历史记录。<br>生成谱面或修改文本后，会自动记下最近的版本。</div>';
+    return;
+  }
+  wrap.innerHTML = scoreHistory.map(h => {
+    const lines = String(h.source).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const snippet = lines.find(x => !/^[TKCWtkcw]:/.test(x)) || lines[0] || '';
+    return `<div class="hist-item" data-hist-id="${esc(h.id)}">
+      <div class="hist-main">
+        <div class="hist-title" title="${esc(h.title)}">${esc(h.title)}</div>
+        <div class="hist-meta">${esc(formatHistoryTime(h.at))} · ${Number(h.pages) || 1} 页 · ${Number(h.notes) || 0} 个音符</div>
+        <div class="hist-snippet">${esc(snippet.slice(0, 84))}</div>
+      </div>
+      <div class="hist-actions">
+        <button type="button" data-hist-act="load" title="把这条历史文本载入编辑器">载入</button>
+        <button type="button" data-hist-act="del" title="删除这条历史记录">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function captureHistoryNow(){
+  clearTimeout(historyCaptureTimer); historyCaptureTimer = null;
+  if (!lastRender) return false;
+  const text = lastRender.source || $('src').value;
+  if (!text.trim()) return false;
+  const title = String(lastRender.sc.title || '').trim() || '未命名谱面';
+  const pages = lastRender.pages ? lastRender.pages.length : 1;
+  const notes = Number(lastRender.notes) || 0;
+  const at = Date.now();
+  const oldIdx = scoreHistory.findIndex(x => x.source === text);
+  let item;
+  if (oldIdx >= 0){
+    item = scoreHistory.splice(oldIdx, 1)[0];
+    item.title = title; item.at = at; item.pages = pages; item.notes = notes;
+  } else {
+    item = { id: at.toString(36) + Math.random().toString(36).slice(2, 6), title, source: text, at, pages, notes };
+  }
+  scoreHistory.unshift(item);
+  if (scoreHistory.length > HISTORY_MAX) scoreHistory.length = HISTORY_MAX;
+  persistScoreHistory();
+  renderHistoryList();
+  return true;
+}
+function scheduleHistoryCapture(){
+  clearTimeout(historyCaptureTimer);
+  historyCaptureTimer = setTimeout(captureHistoryNow, 900);
+}
+function setPanelTab(name){
+  const PANE_IDS = { edit: 'tabEdit', history: 'tabHistory', settings: 'tabSettings' };
+  if (!PANE_IDS[name]) name = 'edit';
+  document.querySelectorAll('.panel-tab').forEach(btn => {
+    const on = btn.dataset.panelTab === name;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  Object.keys(PANE_IDS).forEach(k => {
+    const el = $(PANE_IDS[k]);
+    if (el) el.classList.toggle('active', k === name);
+  });
+  const panel = $('panel');
+  if (panel) panel.scrollTop = 0;
+  if (name === 'history') renderHistoryList();
+}
+function initHistoryUI(){
+  document.querySelectorAll('.panel-tab').forEach(btn => btn.addEventListener('click', () => setPanelTab(btn.dataset.panelTab)));
+  const list = $('historyList');
+  if (list) list.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-hist-act]');
+    if (!btn) return;
+    const item = btn.closest('[data-hist-id]');
+    if (!item) return;
+    const id = item.dataset.histId;
+    const entry = scoreHistory.find(x => x.id === id);
+    if (!entry) return;
+    if (btn.dataset.histAct === 'load'){
+      setPanelTab('edit');
+      replaceSourceText(entry.source);
+      showToast('已载入历史记录：' + entry.title);
+    } else if (btn.dataset.histAct === 'del'){
+      scoreHistory = scoreHistory.filter(x => x.id !== id);
+      persistScoreHistory(); renderHistoryList();
+      showToast('已删除历史记录：' + entry.title);
+    }
+  });
+  if ($('btnHistorySave')) $('btnHistorySave').addEventListener('click', () => {
+    if (!lastRender || !String($('src').value).trim()){ showToast('当前没有可保存的谱面', 'err'); return; }
+    captureHistoryNow();
+    showToast('已把当前谱面存入历史记录');
+  });
+  if ($('btnHistoryClear')) $('btnHistoryClear').addEventListener('click', () => {
+    if (!scoreHistory.length){ showToast('历史记录已经是空的', 'info'); return; }
+    if (!window.confirm('确定清空全部 ' + scoreHistory.length + ' 条历史记录吗？')) return;
+    scoreHistory = [];
+    persistScoreHistory(); renderHistoryList();
+    showToast('历史记录已清空');
+  });
+  renderHistoryList();
+}
+
+function renderAll(){
+  const sc = parseScore($('src').value);
+  if (!sc.measures.length){
+    $('stage').innerHTML = '';
+    $('warnings').innerHTML = '<div>没有解析到音符。</div>';
+    $('info').textContent = '';
+    lastRender = null;
+    return;
+  }
+
+  let shift;
+  if (forcedKeyPc === null){
+    shift = chooseShift(sc);
+  } else {
+    const d = shiftForTarget(sc, forcedKeyPc);
+    // 允许整体再挪八度，尽量塞进音域
+    const cands = [d, d + 12, d - 12, d + 24, d - 24];
+    cands.sort((a, b) => outCount(sc, a) - outCount(sc, b) || Math.abs(a) - Math.abs(b));
+    shift = cands[0];
+  }
+
+  // 谱面字号倍率：所有谱面元素（音符/点/线/图标/歌词/行距等）都在一个等比缩放的逻辑页里排版；
+  // 纸张尺寸仍是 A4，页边距仍是用户设的 mm。这样把字号放大后会自动重新折行、重新分页。
+  const SF = scoreFontScale;
+  PAGE_W = SHEET_W / SF;
+  PAGE_H = SHEET_H / SF;
+  const mp = getMarginPx();
+  ML = mp.left / SF;
+  MR = mp.right / SF;
+  const lines = layout(sc);
+  lines.forEach(ln => computeLineVertical(sc, ln, shift));
+
+  // 每行高度不同：按行实际最高/最低符号计算，再按顺序分页
+  const pages = [];
+  const pageBottom = PAGE_H - mp.bottom / SF;
+  // 首页从“上边距 + 首页标题区”开始；后续页没有标题区，直接从自定义上边距开始。
+  let cur = [], y = mp.top / SF + TITLE_BLOCK_H;
+  for (const ln of lines){
+    if (cur.length && y + ln.spanH > pageBottom){
+      pages.push(cur);
+      cur = [];
+      y = mp.top / SF;
+    }
+    positionLine(ln, y);
+    cur.push(ln);
+    y += ln.spanH + LINE_GAP;
+  }
+  if (cur.length) pages.push(cur);
+  if (!pages.length) pages.push([]);
+
+  $('stage').innerHTML = '<div id="pagesWrap">' + pages.map((pg, i) =>
+    `<div class="page"><svg xmlns="http://www.w3.org/2000/svg" width="${SHEET_W}" height="${SHEET_H}"
+      viewBox="0 0 ${PAGE_W} ${PAGE_H}">${renderPage(sc, shift, pg, i, pages.length)}</svg></div>`
+  ).join('') + '</div>';
+  applyStageZoom();
+
+  const warnItems = sc.warnings.map((text, i) => {
+    const m = sc.warningMeasures && sc.warningMeasures[i];
+    return { text: text + (m ? `（第 ${m} 小节）` : ''), measures: m ? [m] : [] };
+  });
+  const missing = new Map(), outRange = new Map();
+  let lowNote = 999, highNote = -1, nNotes = 0;
+  for (const ln of lines) for (const it of ln.items){
+    if (it.kind !== 'note') continue;
+    nNotes++;
+    const midi = rawPitch(sc, it) + shift;
+    lowNote = Math.min(lowNote, midi); highNote = Math.max(highNote, midi);
+    const written = (it.acc > 0 ? '♯' : it.acc < 0 ? '♭' : '') + it.deg +
+      (it.oct > 0 ? "'".repeat(Math.min(it.oct, 2)) : ','.repeat(Math.min(-it.oct, 2)));
+    const label = written + '（' + noteName(midi) + '）';
+    const map = (midi < LO || midi > HI) ? outRange : (!FINGERING[midi] ? missing : null);
+    if (map){
+      if (!map.has(label)) map.set(label, []);
+      const ms = map.get(label);
+      const mn = it.mi + 1;
+      if (ms[ms.length - 1] !== mn) ms.push(mn);
+    }
+  }
+  for (const [label, ms] of outRange){
+    warnItems.push({ text: `超出音域：${label}（第 ${ms.join('、')} 小节）—— 已改用最低/最高指法并标「弱吹」/「强吹」`, measures: ms });
+  }
+  for (const [label, ms] of missing){
+    warnItems.push({ text: `指法表未设定：${label}（第 ${ms.join('、')} 小节）`, measures: ms });
+  }
+
+  const bpb = sc.timeNum * (4 / sc.timeDen);
+  const badBars = [];
+  sc.measures.forEach((m, i) => {
+    let s = 0; for (const it of m) s += it.dur;
+    if (Math.abs(s - bpb) > 1e-6) badBars.push({ n: i + 1, s });
+  });
+  badBars.slice(0, 12).forEach(b => {
+    warnItems.push({ text: `第 ${b.n} 小节拍数不对：${b.s} 拍（应为 ${bpb} 拍）`, measures: [b.n] });
+  });
+  if (badBars.length > 12) warnItems.push({ text: `还有 ${badBars.length - 12} 个小节拍数不对…`, measures: [] });
+
+  lastWarnItems = warnItems;
+  $('warnings').innerHTML = warnItems.map((w, idx) => {
+    const clickable = w.measures && w.measures.length;
+    return `<div class="${clickable ? 'warn-click' : ''}" data-warn-idx="${idx}"${clickable ? ' title="点击定位对应小节；有多个位置时再点切换下一处"' : ''}>${esc(w.text)}</div>`;
+  }).join('');
+
+  const pc = ((sc.segments[0].keyPc + shift) % 12 + 12) % 12;
+  $('info').innerHTML =
+    `指法 <b>${PC_NAME[pc]} 调</b>　拍号 <b>${sc.timeNum}/${sc.timeDen}</b>　音符 <b>${nNotes}</b>　页数 <b>${pages.length}</b>` +
+    (sc.segments.length > 1 ? `　段落 <b>${sc.segments.length}</b>` : '') +
+    (highNote >= 0 ? `<br>实际音域 <b>${noteName(lowNote)} – ${noteName(highNote)}</b>（陶笛 A4–F6）` : '');
+
+  // 指法下拉同步
+  if (forcedKeyPc === null) $('selKey').value = 'auto';
+  $('keyHint').textContent = forcedKeyPc === null ? '自动选最省事的指法' : '';
+
+  lastRender = { sc, shift, pages, lines, notes: nNotes, source: $('src').value };
+  scheduleHistoryCapture();
+}
+
+function jumpToMeasure(mi){
+  const stage = $('stage');
+  const hit = stage.querySelector(`.measure-hit[data-measure="${mi}"]`);
+  if (!hit) return false;
+  const sr = stage.getBoundingClientRect(), r = hit.getBoundingClientRect();
+  stage.scrollTo({
+    left: stage.scrollLeft + (r.left - sr.left) - (stage.clientWidth - r.width) / 2,
+    top: stage.scrollTop + (r.top - sr.top) - (stage.clientHeight - r.height) / 2,
+    behavior: 'auto'
+  });
+  hit.setAttribute('fill', 'rgba(245,158,11,0.22)');
+  clearTimeout(jumpToMeasure._t);
+  jumpToMeasure._t = setTimeout(() => hit.setAttribute('fill', 'none'), 1100);
+  return true;
+}
+
+/* ============================================================
+   6.x 右侧谱面：缩放（按钮 / Ctrl+滚轮）与左键拖动查看
+   ============================================================ */
+function applyStageZoom(){
+  const wrap = $('pagesWrap');
+  if (wrap) wrap.style.zoom = String(stageZoom);
+  const val = $('zoomValue');
+  if (val) val.textContent = Math.round(stageZoom * 100) + '%';
+}
+function setStageZoom(next, clientX, clientY){
+  next = Math.max(STAGE_ZOOM_MIN, Math.min(STAGE_ZOOM_MAX, Math.round(next * 1000) / 1000));
+  if (Math.abs(next - stageZoom) < 1e-4) return;
+  const stage = $('stage'), wrap = $('pagesWrap');
+  if (!wrap){ stageZoom = next; applyStageZoom(); return; }
+  const sr = stage.getBoundingClientRect();
+  const ax = clientX == null ? sr.left + stage.clientWidth / 2 : clientX;
+  const ay = clientY == null ? sr.top + stage.clientHeight / 2 : clientY;
+  const r0 = wrap.getBoundingClientRect();
+  const nx = (ax - r0.left) / Math.max(1, r0.width);
+  const ny = (ay - r0.top) / Math.max(1, r0.height);
+  stageZoom = next;
+  applyStageZoom();
+  const r1 = wrap.getBoundingClientRect();
+  stage.scrollLeft += (r1.left + nx * r1.width) - ax;
+  stage.scrollTop += (r1.top + ny * r1.height) - ay;
+}
+function fitStageWidth(){
+  const stage = $('stage');
+  const pad = parseFloat(getComputedStyle(stage).paddingLeft) || 0;
+  const avail = stage.clientWidth - pad * 2 - 2;
+  if (avail > 0) setStageZoom(avail / SHEET_W);
+}
+
+$('btnZoomIn').addEventListener('click', () => setStageZoom(stageZoom * 1.15));
+$('btnZoomOut').addEventListener('click', () => setStageZoom(stageZoom / 1.15));
+$('zoomValue').addEventListener('click', () => setStageZoom(1));
+$('btnZoomFit').addEventListener('click', fitStageWidth);
+
+(() => {
+  const stage = $('stage');
+  stage.addEventListener('wheel', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    setStageZoom(stageZoom * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+  }, {passive:false});
+
+  let pan = null;
+  stage.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
+    stage.classList.add('panning');
+    try { stage.setPointerCapture(e.pointerId); } catch(err){}
+    e.preventDefault();
+  });
+  window.addEventListener('pointermove', e => {
+    if (!pan || e.pointerId !== pan.id) return;
+    stage.scrollLeft = pan.sl - (e.clientX - pan.x);
+    stage.scrollTop = pan.st - (e.clientY - pan.y);
+  });
+  const endPan = e => {
+    if (!pan) return;
+    const id = pan.id;
+    pan = null;
+    stage.classList.remove('panning');
+    try { if (stage.hasPointerCapture(id)) stage.releasePointerCapture(id); } catch(err){}
+  };
+  window.addEventListener('pointerup', endPan);
+  window.addEventListener('pointercancel', endPan);
+  window.addEventListener('blur', endPan);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) endPan(); });
+})();
+
+/* 左侧校对区（文本框）字号缩放：只用按钮和 Ctrl+滚轮，不做拖动平移。 */
+function applySrcZoom(){
+  const ta = $('src');
+  ta.style.fontSize = (SRC_BASE_FONT * srcZoom).toFixed(2) + 'px';
+  $('srcZoomValue').textContent = Math.round(srcZoom * 100) + '%';
+}
+function setSrcZoom(next){
+  srcZoom = Math.max(SRC_ZOOM_MIN, Math.min(SRC_ZOOM_MAX, Math.round(next * 100) / 100));
+  applySrcZoom();
+}
+$('btnSrcZoomIn').addEventListener('click', () => setSrcZoom(srcZoom * 1.15));
+$('btnSrcZoomOut').addEventListener('click', () => setSrcZoom(srcZoom / 1.15));
+$('srcZoomValue').addEventListener('click', () => setSrcZoom(1));
+$('src').addEventListener('wheel', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  setSrcZoom(srcZoom * Math.exp(-e.deltaY * 0.0015));
+}, {passive:false});
+applySrcZoom();
+
+/* 右侧谱面字号：改变实际的谱面排版字号（不是上面的查看缩放），会自动重新折行/分页。 */
+function applyScoreFontScale(){
+  const val = $('scoreFontValue');
+  if (val) val.textContent = Math.round(scoreFontScale * 100) + '%';
+}
+function setScoreFontScale(next){
+  next = Math.max(SCORE_FONT_MIN, Math.min(SCORE_FONT_MAX, Math.round(next * 1000) / 1000));
+  if (Math.abs(next - scoreFontScale) < 1e-4) return;
+  scoreFontScale = next;
+  try { appStorage.setItem('ocarina12.scoreFontScale.v1', String(scoreFontScale)); } catch(e){}
+  applyScoreFontScale();
+  renderAll();
+}
+$('btnScoreFontIn').addEventListener('click', () => setScoreFontScale(scoreFontScale * 1.1));
+$('btnScoreFontOut').addEventListener('click', () => setScoreFontScale(scoreFontScale / 1.1));
+$('scoreFontValue').addEventListener('click', () => setScoreFontScale(1));
+applyScoreFontScale();
+
+$('warnings').addEventListener('click', e => {
+  const el = e.target.closest('[data-warn-idx]');
+  if (!el) return;
+  const w = lastWarnItems[+el.dataset.warnIdx];
+  if (!w || !w.measures || !w.measures.length) return;
+  const step = +(el.dataset.warnStep || 0);
+  el.dataset.warnStep = String((step + 1) % w.measures.length);
+  jumpToMeasure(w.measures[step % w.measures.length]);
+});
+
+/* 校对文本：自动草稿 + 撤销/重做 */
+function formatDraftTime(ts){
+  const d = new Date(Number.isFinite(+ts) ? +ts : Date.now());
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function showDraftState(ts, restored){
+  const el = $('draftState');
+  if (!el) return;
+  el.textContent = ts ? (restored ? '已恢复草稿 ' : '草稿已保存 ') + formatDraftTime(ts) : '草稿自动保存';
+}
+function saveDraftNow(){
+  clearTimeout(draftTimer); draftTimer = null;
+  try{
+    const at = Date.now();
+    appStorage.setItem(DRAFT_KEY, JSON.stringify({ text: $('src').value, savedAt: at }));
+    showDraftState(at, false);
+  }catch(e){}
+}
+function scheduleDraftSave(){
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(saveDraftNow, 250);
+}
+function readSavedDraft(){
+  try{
+    const o = JSON.parse(appStorage.getItem(DRAFT_KEY) || 'null');
+    if (o && typeof o.text === 'string') return o;
+  }catch(e){}
+  return null;
+}
+
+function updateUndoRedo(){
+  const u = $('btnUndo'), r = $('btnRedo');
+  if (u) u.disabled = srcHistIdx <= 0;
+  if (r) r.disabled = srcHistIdx < 0 || srcHistIdx >= srcHistory.length - 1;
+}
+function resetSourceHistory(value){
+  clearTimeout(srcHistTimer); srcHistTimer = null;
+  srcHistory = [value]; srcHistIdx = 0;
+  updateUndoRedo();
+}
+function flushSourceHistory(){
+  clearTimeout(srcHistTimer); srcHistTimer = null;
+  const v = $('src').value;
+  if (srcHistIdx >= 0 && srcHistory[srcHistIdx] === v){ updateUndoRedo(); return; }
+  srcHistory = srcHistory.slice(0, srcHistIdx + 1);
+  srcHistory.push(v);
+  if (srcHistory.length > 100) srcHistory.shift();
+  srcHistIdx = srcHistory.length - 1;
+  updateUndoRedo();
+}
+function scheduleSourceHistory(){
+  clearTimeout(srcHistTimer);
+  srcHistTimer = setTimeout(flushSourceHistory, 500);
+}
+function replaceSourceText(text){
+  clearTimeout(inputTimer);
+  flushSourceHistory();
+  if ($('src').value !== text){
+    $('src').value = text;
+    flushSourceHistory();
+  }
+  renderAll();
+  scheduleDraftSave();
+}
+function undoSource(){
+  if (srcHistTimer) flushSourceHistory();
+  if (srcHistIdx <= 0) return;
+  srcHistIdx--;
+  $('src').value = srcHistory[srcHistIdx];
+  renderAll();
+  updateUndoRedo();
+  scheduleDraftSave();
+}
+function redoSource(){
+  if (srcHistTimer) flushSourceHistory();
+  if (srcHistIdx >= srcHistory.length - 1) return;
+  srcHistIdx++;
+  $('src').value = srcHistory[srcHistIdx];
+  renderAll();
+  updateUndoRedo();
+  scheduleDraftSave();
+}
+$('btnUndo').addEventListener('click', undoSource);
+$('btnRedo').addEventListener('click', redoSource);
+
+async function svgToPng(svgEl, scale){
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const data = new XMLSerializer().serializeToString(clone);
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data); });
+  const cv = document.createElement('canvas');
+  const sw = +svgEl.getAttribute('width') || SHEET_W;
+  const sh = +svgEl.getAttribute('height') || SHEET_H;
+  cv.width = Math.round(sw * scale); cv.height = Math.round(sh * scale);
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  return new Promise(res => cv.toBlob(res, 'image/png'));
+}
+
+/* 桌面版：所有导出都先弹系统「另存为」询问位置，再交给主进程写盘并提示
+   “导出…到…成功”。仍绕开 Chromium 的 Blob 下载流（该下载流在部分 Windows 环境会中断）。
+   浏览器回退：用 <a download> 触发浏览器下载并给提示。 */
+async function deliverFile(blob, name, opts = {}){
+  const kind = opts.kind || '文件';
+  if (window.ocarinaDesktop && typeof window.ocarinaDesktop.chooseExportFile === 'function'){
+    const chosen = await window.ocarinaDesktop.chooseExportFile({
+      fileName: name,
+      title: opts.title || ('导出' + kind),
+      filters: opts.filters || []
+    });
+    if (!chosen){
+      window.__lastSavedPath = null;
+      window.__lastExportCanceled = true;
+      return null;
+    }
+    const savedPath = await window.ocarinaDesktop.writeExportFile(chosen, await blob.arrayBuffer());
+    window.__lastSavedPath = savedPath;
+    window.__lastSavedName = name;
+    window.__lastExportCanceled = false;
+    showToast('导出 ' + kind + ' 到 ' + savedPath + ' 成功');
+    return savedPath;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  window.__lastSavedPath = null;
+  showToast('导出 ' + kind + ' 已开始下载：' + name, 'info');
+  return null;
+}
+
+async function exportPNG(){
+  const svgs = [...document.querySelectorAll('#stage svg')];
+  if (!svgs.length) return;
+  const btn = $('btnPng');
+  if (btn && btn.disabled) return;
+  const desktop = !!(window.ocarinaDesktop && typeof window.ocarinaDesktop.chooseExportDir === 'function' && typeof window.ocarinaDesktop.writeExportFiles === 'function');
+  let dir = null;
+  if (desktop){
+    dir = await chooseExportDirectory('导出 PNG：选择保存文件夹');
+    if (!dir){ window.__lastExportCanceled = true; return; }
+  }
+  const oldText = btn ? btn.textContent : '';
+  if (btn){ btn.disabled = true; btn.textContent = '导出 PNG…'; }
+  try{
+    const base = safeFileBase(lastRender?.sc.title || '简谱陶笛');
+    const files = [];
+    for (let i = 0; i < svgs.length; i++){
+      const blob = await svgToPng(svgs[i], 2);
+      const name = base + (svgs.length > 1 ? '-' + (i + 1) : '') + '.png';
+      if (desktop) files.push({ name, data: await blob.arrayBuffer() });
+      else {
+        await deliverFile(blob, name, { kind: 'PNG', filters: [{ name: 'PNG 图片', extensions: ['png'] }] });
+        await new Promise(r => setTimeout(r, 350));
+      }
+    }
+    if (desktop){
+      const results = await window.ocarinaDesktop.writeExportFiles(dir, files);
+      window.__lastSavedPaths = results.map(x => x.path);
+      window.__lastSavedPath = results.length ? results[0].path : dir;
+      window.__lastExportCanceled = false;
+      showToast('导出 PNG 到 ' + dir + ' 成功（共 ' + results.length + ' 张）');
+    } else {
+      showToast('导出 PNG 已开始下载：共 ' + svgs.length + ' 张', 'info');
+    }
+  }catch(err){
+    showToast('导出 PNG 失败：' + (err && err.message ? err.message : err), 'err');
+  }finally{
+    if (btn){ btn.disabled = false; btn.textContent = oldText; }
+  }
+}
+
+/* 导出长图：沿用当前行宽和字号，把原来的各页按顺序直接首尾顺接排成一张长纸。
+   不画分页处的大段纸边距，不画页码/底部说明；标题和曲中调号图例只在最上面出现一次。 */
+async function exportLongPNG(){
+  if (!lastRender || !lastRender.lines || !lastRender.lines.length) return;
+  const btn = $('btnLongPng');
+  if (btn.disabled) return;
+  const oldText = btn.textContent;
+  btn.disabled = true; btn.textContent = '生成长图…';
+  try{
+    const lines = lastRender.lines;
+    const SF = scoreFontScale, mp = getMarginPx();
+    PAGE_W = SHEET_W / SF;
+    const basePageH = SHEET_H / SF;
+    PAGE_H = basePageH;
+    ML = mp.left / SF; MR = mp.right / SF;
+
+    // 连续排版：第一行仍从标题区下方开始，之后所有行只隔正常的 LINE_GAP，不再加入分页处的上下边距。
+    let y = mp.top / SF + TITLE_BLOCK_H;
+    for (const ln of lines){
+      positionLine(ln, y);
+      y += ln.spanH + LINE_GAP;
+    }
+    const longH = Math.max(basePageH, y - LINE_GAP + mp.bottom / SF);
+    PAGE_H = longH;
+    let body;
+    try { body = renderPage(lastRender.sc, lastRender.shift, lines, 0, 1, { noFooter: true }); }
+    finally { PAGE_H = basePageH; }
+
+    const hpx = Math.ceil(longH * SF);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    svg.setAttribute('width', String(SHEET_W));
+    svg.setAttribute('height', String(hpx));
+    svg.setAttribute('viewBox', `0 0 ${PAGE_W} ${longH}`);
+    svg.innerHTML = body;
+    window.__lastLongSvg = svg;
+
+    // 浏览器 canvas 有单边高度上限：特别长的谱自动降一点倍率，保证仍能导出为一张图。
+    let scale = 2;
+    const MAX_PIXEL_H = 30000;
+    if (hpx * scale > MAX_PIXEL_H) scale = MAX_PIXEL_H / hpx;
+    if (scale < 0.5){
+      showToast('这张谱太长，单张长图会超过图片高度上限（约 30000px）。请改用「导出 PDF」或分卷导出。', 'err');
+      return;
+    }
+    const blob = await svgToPng(svg, scale);
+    window.__lastLongBlob = blob;
+    window.__lastLongInfo = {
+      width: Math.round(SHEET_W * scale), height: Math.round(hpx * scale), scale,
+      logicalHeight: longH, sourcePageCount: lastRender.pages.length, sourceFontScale: SF
+    };
+    const base = safeFileBase(lastRender.sc.title || '简谱陶笛谱');
+    window.__lastLongName = base + '-长图.png';
+    await deliverFile(blob, window.__lastLongName, { kind: '长图', filters: [{ name: 'PNG 图片', extensions: ['png'] }] });
+  }catch(err){
+    showToast('生成长图失败：' + (err && err.message ? err.message : err), 'err');
+  }finally{
+    btn.disabled = false; btn.textContent = oldText;
+  }
+}
+
+function safeFileBase(name){
+  return String(name || '简谱陶笛谱').trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').slice(0, 80) || '简谱陶笛谱';
+}
+
+/* 直接下载 PDF：把每页 SVG 渲染成高清 JPEG，再写成一个内嵌图片的 A4 PDF。
+   不依赖外部库，也不弹系统打印框。 */
+async function svgToJpegBytes(svgEl, scale){
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const data = new XMLSerializer().serializeToString(clone);
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data); });
+  const w = Math.round(SHEET_W * scale), h = Math.round(SHEET_H * scale);
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.93));
+  if (!blob) throw new Error('JPEG 编码失败');
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h };
+}
+
+function makePdfFromImages(images){
+  const enc = new TextEncoder();
+  const chunks = [];
+  let len = 0;
+  const put = part => {
+    const b = typeof part === 'string' ? enc.encode(part) : part;
+    chunks.push(b); len += b.length;
+  };
+  const offsets = [];
+  const startObj = id => { offsets[id] = len; put(id + ' 0 obj\n'); };
+  const endObj = () => put('\nendobj\n');
+  const W = 595.28, H = 841.89;               // A4，单位 pt
+  const N = images.length, total = 2 + N * 3;
+
+  // PDF 头（含二进制标记，告诉阅读器这是二进制文件）
+  put(new Uint8Array([0x25,0x50,0x44,0x46,0x2D,0x31,0x2E,0x34,0x0A,0x25,0xE2,0xE3,0xCF,0xD3,0x0A]));
+  startObj(1); put('<< /Type /Catalog /Pages 2 0 R >>'); endObj();
+  startObj(2);
+  put(`<< /Type /Pages /Count ${N} /Kids [${images.map((_, i) => (3 + i * 3) + ' 0 R').join(' ')}] >>`);
+  endObj();
+
+  for (let i = 0; i < N; i++){
+    const pageId = 3 + i * 3, contentId = pageId + 1, imgId = pageId + 2;
+    startObj(pageId);
+    put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    endObj();
+
+    const cmd = enc.encode(`q\n${W} 0 0 ${H} 0 0 cm\n/Im0 Do\nQ\n`);
+    startObj(contentId);
+    put(`<< /Length ${cmd.length} >>\nstream\n`); put(cmd); put('\nendstream');
+    endObj();
+
+    startObj(imgId);
+    put(`<< /Type /XObject /Subtype /Image /Width ${images[i].w} /Height ${images[i].h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${images[i].bytes.length} >>\nstream\n`);
+    put(images[i].bytes); put('\nendstream');
+    endObj();
+  }
+
+  const xrefStart = len;
+  let xref = `xref\n0 ${total + 1}\n0000000000 65535 f \n`;
+  for (let id = 1; id <= total; id++) xref += String(offsets[id]).padStart(10, '0') + ' 00000 n \n';
+  put(xref);
+  put(`trailer\n<< /Size ${total + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+  return chunks;
+}
+
+async function exportPDFDownload(){
+  const svgs = [...document.querySelectorAll('#stage svg')];
+  if (!svgs.length) return;
+  const btn = $('btnPdfDownload');
+  if (btn.disabled) return;
+  const oldText = btn.textContent;
+  btn.disabled = true; btn.textContent = '正在导出 PDF…';
+  try{
+    const images = [];
+    for (let i = 0; i < svgs.length; i++){
+      images.push(await svgToJpegBytes(svgs[i], 2.5));
+      await new Promise(r => setTimeout(r, 0));
+    }
+    const blob = new Blob(makePdfFromImages(images), { type: 'application/pdf' });
+    window.__lastPdfBlob = blob;
+    const base = safeFileBase(lastRender?.sc.title || '简谱陶笛谱');
+    window.__lastPdfName = base + '.pdf';
+    await deliverFile(blob, window.__lastPdfName, { kind: 'PDF', filters: [{ name: 'PDF 文档', extensions: ['pdf'] }] });
+  }catch(err){
+    showToast('导出 PDF 失败：' + (err && err.message ? err.message : err), 'err');
+  }
+  finally { btn.disabled = false; btn.textContent = oldText; }
+}
+
+/* 保存 / 载入项目文件：谱面文本 + 字号、页边距、查看缩放等设置。 */
+const PROJECT_FORMAT = 'jianpu-ocarina-project', PROJECT_VERSION = 1;
+function makeProjectData(){
+  return {
+    format: PROJECT_FORMAT, version: PROJECT_VERSION,
+    savedAt: new Date().toISOString(),
+    source: $('src').value,
+    settings: {
+      pageMargins: { ...pageMargins },
+      scoreFontScale, stageZoom, srcZoom,
+      fadeRests: !!fadeRests, forcedKeyPc
+    }
+  };
+}
+async function saveProjectFile(){
+  const data = makeProjectData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  window.__lastProjectBlob = blob;
+  const base = safeFileBase(lastRender?.sc.title || '谱面草稿');
+  window.__lastProjectName = base + '.ocarina.json';
+  try { await deliverFile(blob, window.__lastProjectName, { kind: '项目文件', filters: [{ name: '陶笛谱项目', extensions: ['json'] }] }); }
+  catch(err){ showToast('保存项目失败：' + (err && err.message ? err.message : err), 'err'); }
+}
+function loadProjectData(data){
+  if (!data || (data.format !== PROJECT_FORMAT && data.format !== 'ocarina12-project') || typeof data.source !== 'string'){
+    throw new Error('不是有效的陶笛谱项目文件');
+  }
+  const st = data.settings || {};
+  if (st.pageMargins){
+    for (const k of ['top', 'right', 'bottom', 'left']){
+      const v = +st.pageMargins[k];
+      if (Number.isFinite(v)) pageMargins[k] = Math.max(MARGIN_MIN, Math.min(MARGIN_MAX, v));
+    }
+    syncMarginInputs();
+    saveMarginSettings();
+  }
+  if (Number.isFinite(+st.scoreFontScale)){
+    scoreFontScale = Math.max(SCORE_FONT_MIN, Math.min(SCORE_FONT_MAX, +st.scoreFontScale));
+    try { appStorage.setItem('ocarina12.scoreFontScale.v1', String(scoreFontScale)); } catch(e){}
+    applyScoreFontScale();
+  }
+  if (Number.isFinite(+st.stageZoom)) stageZoom = Math.max(STAGE_ZOOM_MIN, Math.min(STAGE_ZOOM_MAX, +st.stageZoom));
+  if (Number.isFinite(+st.srcZoom)){
+    srcZoom = Math.max(SRC_ZOOM_MIN, Math.min(SRC_ZOOM_MAX, +st.srcZoom));
+    applySrcZoom();
+  }
+  if (typeof st.fadeRests === 'boolean'){
+    fadeRests = st.fadeRests;
+    $('chkFadeRests').checked = fadeRests;
+  }
+  if (Object.prototype.hasOwnProperty.call(st, 'forcedKeyPc')){
+    const f = st.forcedKeyPc;
+    forcedKeyPc = (f === null || f === undefined || f === 'auto' || f === '') ? null : Math.max(0, Math.min(11, Math.round(+f)));
+    if (forcedKeyPc !== null && !Number.isFinite(forcedKeyPc)) forcedKeyPc = null;
+    $('selKey').value = forcedKeyPc === null ? 'auto' : String(forcedKeyPc);
+  } else {
+    forcedKeyPc = null; $('selKey').value = 'auto';
+  }
+  replaceSourceText(data.source);
+  applyStageZoom();
+  applySrcZoom();
+  showToast('已载入项目：' + ((lastRender && lastRender.sc.title) || '未命名谱面'));
+}
+$('btnProjectSave').addEventListener('click', saveProjectFile);
+$('btnProjectLoad').addEventListener('click', () => $('projectFile').click());
+$('projectFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { loadProjectData(JSON.parse(reader.result)); }
+    catch(err){ showToast('载入项目失败：' + (err && err.message ? err.message : err), 'err'); }
+    e.target.value = '';
+  };
+  reader.onerror = () => { showToast('读取项目文件失败', 'err'); e.target.value = ''; };
+  reader.readAsText(f);
+});
+
+/* ============================================================
+   7. 指法表编辑器
+   ============================================================ */
+function openFingering(){
+  const rows = [];
+  for (let m = LO; m <= HI; m++){
+    const st = FINGERING[m];
+    rows.push(`<div class="fitem ${st ? '' : 'miss'}">
+      <div class="nm"><b>${ocarinaLabel(m)}</b> <span style="color:#9aa1a9;font-size:11px">${noteName(m)}</span></div>
+      <svg width="100" height="60" viewBox="0 0 100 60">${fingerIcon(50, 3, st, '#111', {width:96, height:54, interactive:true, note:m})}</svg>
+      ${m > LO ? `<div class="cp" data-copy="${m}" title="把 ${ocarinaLabel(m - 1)} 的指法复制到这个音，再微调">↑ 复制${ocarinaLabel(m - 1)}</div>` : ''}
+    </div>`);
+  }
+  $('fgrid').innerHTML = rows.join('');
+  $('modal').classList.add('on');
+}
+
+function segLabelFor(m){
+  const pc = ((m % 12) + 12) % 12;
+  let deg = null;
+  for (const d in SEMI) if (SEMI[d] === pc) deg = d;
+  const oct = Math.floor((m - 60) / 12);
+  const octTxt = oct === 0 ? '中' : oct > 0 ? '高' + oct : '低' + (-oct);
+  return deg ? octTxt + deg : octTxt;
+}
+
+function closeFingering(){
+  $('modal').classList.remove('on');
+  saveFingering();
+  renderAll();
+}
+
+function ocarinaLabel(m){
+  const rel = m - 72;
+  const oct = Math.floor(rel / 12);
+  const pc = ((rel % 12) + 12) % 12;
+  let deg = null;
+  for (const d in SEMI) if (SEMI[d] === pc) deg = +d;
+  const pre = oct === 0 ? '中' : oct > 0 ? '高' : '低';
+  return deg ? pre + deg : pre + ({1:'♭2',3:'♭3',6:'♭5',8:'♭6',10:'♭7'}[pc] || '?');
+}
+
+/* 简谱数字（含升降号）与八度：oct<0 数字下方加点，oct>0 上方加点 */
+function jianpuFigure(m){
+  const rel = m - 72;
+  const oct = Math.floor(rel / 12);
+  const pc = ((rel % 12) + 12) % 12;
+  let deg = null;
+  for (const d in SEMI) if (SEMI[d] === pc) deg = +d;
+  return { txt: deg ? String(deg) : ({1:'♭2',3:'♭3',6:'♭5',8:'♭6',10:'♭7'}[pc] || '?'), oct };
+}
+
+function showChart(){
+  // 指法对照表始终按 100% 原始字号排一张 A4，不随谱面字号设置改变。
+  PAGE_W = SHEET_W; PAGE_H = SHEET_H;
+  const chartMargins = getMarginPx();
+  ML = chartMargins.left; MR = chartMargins.right;
+  const cols = 7;
+  const cellW = (PAGE_W - ML - MR) / cols;
+  const top = 158, cellH = 152;
+  const out = [`<rect x="0" y="0" width="${PAGE_W}" height="${PAGE_H}" fill="#fff"/>`];
+  out.push(`<text x="${PAGE_W/2}" y="66" text-anchor="middle" font-size="20" font-weight="600"
+    font-family="'Microsoft YaHei',sans-serif">十二孔陶笛（AC）指法对照表</text>`);
+  out.push(`<text x="${PAGE_W/2}" y="90" text-anchor="middle" font-size="10.5" fill="#7a8087"
+    font-family="'Microsoft YaHei',sans-serif">实心 = 按住　空心 = 放开　半实心 = 半孔　两排 = 左右手四指　小孔 = 副孔　下方两孔 = 拇指孔　吹嘴朝下</text>`);
+  out.push(`<text x="${PAGE_W/2}" y="107" text-anchor="middle" font-size="10.5" fill="#7a8087"
+    font-family="'Microsoft YaHei',sans-serif">数字 1–7 为简谱唱名　♭ = 降半音　数字上方 / 下方的小点 = 高 / 低八度　音名对照：低6 = A4，中1 = C5，高4 = F6</text>`);
+
+  for (let i = 0; i < 21; i++){
+    const m = LO + i;
+    const c = i % cols, r = Math.floor(i / cols);
+    const cx = ML + c * cellW + cellW / 2;
+    const cy = top + r * cellH;
+    const st = FINGERING[m];
+    const jf = jianpuFigure(m);
+    const col = st ? '#111' : '#b91c1c';
+    out.push(`<text x="${cx}" y="${cy}" text-anchor="middle" font-size="12" fill="#5b6470"
+      font-family="'Microsoft YaHei',sans-serif">${ocarinaLabel(m)}</text>`);
+    out.push(`<text x="${cx}" y="${cy + 30}" text-anchor="middle" font-size="20" font-weight="700"
+      font-family="Arial,'Microsoft YaHei',sans-serif" fill="${col}">${jf.txt}</text>`);
+    if (jf.oct < 0) for (let k = 0; k < -jf.oct; k++)
+      out.push(`<circle cx="${cx}" cy="${cy + 36 + k * 4.5}" r="2.1" fill="${col}"/>`);
+    if (jf.oct > 0) for (let k = 0; k < jf.oct; k++)
+      out.push(`<circle cx="${cx}" cy="${cy + 11 - k * 4.5}" r="2.1" fill="${col}"/>`);
+    out.push(fingerIcon(cx, cy + 40, st, '#111', { width:78, height:44 }));
+  }
+  $('stage').innerHTML = `<div id="pagesWrap"><div class="page"><svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_W}"
+    height="${PAGE_H}" viewBox="0 0 ${PAGE_W} ${PAGE_H}">${out.join('')}</svg></div></div>`;
+  applyStageZoom();
+}
+
+$('fgrid').addEventListener('click', e => {
+  const cp = e.target.closest('[data-copy]');
+  if (cp){
+    const m = +cp.dataset.copy;
+    const prev = FINGERING[m - 1];
+    if (!prev){ alert('上一个音还没设定指法'); return; }
+    FINGERING[m] = Object.assign({}, prev);
+    saveFingering();
+    openFingering();
+    return;
+  }
+  const el = e.target.closest('[data-hole]');
+  if (!el) return;
+  const m = +el.dataset.note, hole = el.dataset.hole;
+  const st = FINGERING[m] || (FINGERING[m] = {LT:0,RT:0,LI:0,LM:0,LR:0,LP:0,RI:0,RM:0,RR:0,RP:0,LS:0,RS:0});
+  const v = st[hole] ?? 0;
+  st[hole] = v === 0 ? 1 : v === 1 ? 0.5 : 0;
+  const box = el.closest('.fitem');
+  box.classList.remove('miss');
+  box.querySelector('svg').innerHTML = fingerIcon(50, 3, st, '#111', {width:96, height:54, interactive:true, note:m});
+});
+
+$('btnExportFingering').addEventListener('click', async () => {
+  const out = {};
+  for (let m = LO; m <= HI; m++) out[m] = FINGERING[m];
+  const blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+  try { await deliverFile(blob, 'ocarina-fingering.json', { kind: '指法表', filters: [{ name: 'JSON 文件', extensions: ['json'] }] }); }
+  catch(err){ showToast('导出指法表失败：' + (err && err.message ? err.message : err), 'err'); }
+});
+$('btnImportFingering').addEventListener('click', () => $('fingFile').click());
+$('fingFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const o = JSON.parse(rd.result);
+      let n = 0;
+      for (const k in o){
+        const m = +k;
+        if (!(m >= LO && m <= HI)) continue;
+        const src = o[k];
+        if (!src || typeof src !== 'object') continue;
+        const st = {};
+        for (const id of HOLE_IDS){
+          const v = src[id];
+          st[id] = (v === 0.5 || v === 1) ? v : 0;
+        }
+        FINGERING[m] = st;
+        n++;
+      }
+      saveFingering();
+      openFingering();
+      alert('已导入 ' + n + ' 个音的指法');
+    }catch(err){
+      alert('导入失败：' + err.message);
+    }
+  };
+  rd.readAsText(f);
+  e.target.value = '';
+});
+
+/* ============================================================
+   7.5 多页识谱队列：拖入/选择 → 手动排序 → 逐页识谱 → 按序合并
+   ============================================================ */
+let ocrQueue = [];
+let ocrBusy = false;
+let ocrSeq = 0;
+let ocrDragId = null;
+let fileDragDepth = 0;
+
+function ocrKindOfFile(f){
+  const name = (f.name || '').toLowerCase();
+  if (f.type === 'application/pdf' || /\.pdf$/.test(name)) return 'pdf';
+  if ((f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|bmp|tiff?)$/.test(name)) return 'img';
+  return '';
+}
+function ocrFileSize(n){
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+  return (n / 1024 / 1024).toFixed(1) + ' MB';
+}
+function ocrStateText(it){
+  if (it.status === 'running') return '识谱中…';
+  if (it.status === 'done') return '已识谱 ' + ((it.ms || 0) / 1000).toFixed(1) + ' 秒';
+  if (it.status === 'error') return '失败：' + (it.error || '未知错误');
+  return (it.kind === 'pdf' ? 'PDF 整份（按文件内页序）· ' : '') + '待识谱 · ' + ocrFileSize(it.size || 0);
+}
+function ocrAllDone(){
+  return ocrQueue.length > 0 && ocrQueue.every(it => it.status === 'done');
+}
+function renderOcrQueue(){
+  const wrap = $('ocrQueueWrap');
+  wrap.hidden = ocrQueue.length === 0;
+  $('ocrQCount').textContent = ocrQueue.length ? `（${ocrQueue.length} 页）` : '';
+  $('ocrQueue').innerHTML = ocrQueue.map((it, i) => {
+    const cls = it.status === 'done' ? ' ok' : it.status === 'error' ? ' err' : it.status === 'running' ? ' run' : '';
+    const thumb = it.kind === 'img' && it.url ? `<img src="${it.url}" alt="">` : (it.kind === 'pdf' ? 'PDF' : 'IMG');
+    const st = ocrStateText(it);
+    return `<div class="ocr-item" data-ocr-id="${it.id}" draggable="${ocrBusy ? 'false' : 'true'}">
+      <div class="ocr-num">${i + 1}</div>
+      <div class="ocr-thumb">${thumb}</div>
+      <div class="ocr-meta">
+        <div class="ocr-name" title="${esc(it.name)}">${esc(it.name)}</div>
+        <div class="ocr-state${cls}" title="${esc(st)}">${esc(st)}</div>
+      </div>
+      <div class="ocr-btns">
+        <button type="button" data-ocr-act="up" title="上移" ${ocrBusy || i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" data-ocr-act="down" title="下移" ${ocrBusy || i === ocrQueue.length - 1 ? 'disabled' : ''}>↓</button>
+        <button type="button" data-ocr-act="del" title="移除" ${ocrBusy ? 'disabled' : ''}>✕</button>
+      </div>
+    </div>`;
+  }).join('');
+  const allDone = ocrAllDone();
+  $('btnOcrStart').disabled = ocrBusy || ocrQueue.length === 0;
+  $('btnOcrStart').textContent = ocrBusy ? '识谱中…' : (allDone ? '重新识谱' : `开始识谱（${ocrQueue.length} 页）`);
+  $('btnOcrMerge').hidden = !allDone || ocrBusy;
+  $('btnOcrClear').disabled = ocrBusy;
+  $('btnOcr').disabled = ocrBusy;
+}
+function addOcrFiles(fileList){
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  if (ocrBusy){ alert('正在识谱，请等本次完成后再添加页面。'); return; }
+  const ignored = [];
+  const before = ocrQueue.length;
+  for (const f of files){
+    const kind = ocrKindOfFile(f);
+    if (!kind){ ignored.push(f.name || '未命名文件'); continue; }
+    const item = {
+      id: ++ocrSeq, file: f, name: f.name || (kind === 'pdf' ? '未命名.pdf' : '未命名图片'),
+      size: f.size || 0, kind, url: null, status: 'wait', ms: 0, text: '', error: ''
+    };
+    item.url = URL.createObjectURL(f);   // 图片缩略图 / PDF 原图对照都要用
+    ocrQueue.push(item);
+  }
+  if (ocrQueue.length > before){
+    $('ocrStatus').textContent = `已加入 ${ocrQueue.length - before} 页，共 ${ocrQueue.length} 页` +
+      (ocrQueue.length > 1 ? '。请先拖动或点 ↑ ↓ 调整顺序，再点「开始识谱」。' : '。点「开始识谱」开始。') +
+    (location.protocol === 'file:' ? '（识谱功能请在桌面软件中运行）' : '');
+  }
+  if (ignored.length){
+    const msg = '已忽略不支持的文件：' + ignored.join('、');
+    if (!ocrQueue.length) $('ocrStatus').textContent = msg;
+    else alert(msg);
+  }
+  renderOcrQueue();
+}
+function clearOcrQueue(){
+  if (ocrBusy) return;
+  if ($('compareModal').classList.contains('on')) closeCompare();
+  for (const it of ocrQueue) if (it.url) URL.revokeObjectURL(it.url);
+  ocrQueue = [];
+  ocrDragId = null;
+  $('ocrStatus').textContent = '识谱队列已清空。';
+  renderOcrQueue();
+}
+function moveOcrItem(id, dir){
+  if (ocrBusy) return;
+  const i = ocrQueue.findIndex(x => x.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= ocrQueue.length) return;
+  const tmp = ocrQueue[i]; ocrQueue[i] = ocrQueue[j]; ocrQueue[j] = tmp;
+  renderOcrQueue();
+  if (ocrAllDone()) $('ocrStatus').textContent = '队列顺序已调整；点「按当前页序合并」更新文本（不会重新识谱）。';
+}
+function removeOcrItem(id){
+  if (ocrBusy) return;
+  const i = ocrQueue.findIndex(x => x.id === id);
+  if (i < 0) return;
+  if ($('compareModal').classList.contains('on')) closeCompare();
+  const it = ocrQueue[i];
+  if (it.url) URL.revokeObjectURL(it.url);
+  ocrQueue.splice(i, 1);
+  renderOcrQueue();
+  $('ocrStatus').textContent = ocrQueue.length ? `已移除 1 页，当前剩 ${ocrQueue.length} 页。` : '识谱队列已清空。';
+}
+function reorderOcrItem(fromId, toId){
+  if (ocrBusy || fromId === toId) return;
+  const from = ocrQueue.findIndex(x => x.id === fromId);
+  const to = ocrQueue.findIndex(x => x.id === toId);
+  if (from < 0 || to < 0) return;
+  const [it] = ocrQueue.splice(from, 1);
+  ocrQueue.splice(to, 0, it);
+  renderOcrQueue();
+  if (ocrAllDone()) $('ocrStatus').textContent = '队列顺序已调整；点「按当前页序合并」更新文本（不会重新识谱）。';
+}
+function ocrQueueToText(){
+  // 每页文件名写成 % 注释（parseScore 会忽略它），便于在文本区确认页序。
+  return ocrQueue.map((it, i) => `% ===== 识谱队列第 ${i + 1} 页：${it.name} =====\n` + (it.text || '').replace(/\r/g, '').trim())
+    .join('\n\n') + '\n';
+}
+function mergeOcrQueueIntoSource(){
+  if (!ocrAllDone()) return;
+  forcedKeyPc = null;
+  $('selKey').value = 'auto';
+  replaceSourceText(ocrQueueToText());
+  $('ocrStatus').textContent = `已按当前页序合并 ${ocrQueue.length} 页（共 ${(ocrQueue.reduce((s, it) => s + (it.ms || 0), 0) / 1000).toFixed(1)} 秒）；请在文本框校对。`;
+}
+async function runOcrQueue(){
+  if (ocrBusy || !ocrQueue.length) return;
+  if (location.protocol === 'file:'){
+    alert('当前无法使用识谱：请在「陶笛谱坊」桌面软件中打开识谱功能。');
+    return;
+  }
+  ocrBusy = true;
+  for (const it of ocrQueue){ it.status = 'wait'; it.ms = 0; it.text = ''; it.error = ''; }
+  renderOcrQueue();
+  let failIdx = -1;
+  for (let i = 0; i < ocrQueue.length; i++){
+    const it = ocrQueue[i];
+    it.status = 'running';
+    renderOcrQueue();
+    $('ocrStatus').textContent = `识谱中 ${i + 1} / ${ocrQueue.length}：${it.name}`;
+    try{
+      const r = await fetch('/ocr?name=' + encodeURIComponent(it.name), { method: 'POST', body: it.file });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('识谱服务返回 ' + r.status));
+      it.text = j.text || '';
+      it.ms = j.ms || 0;
+      it.status = 'done';
+    }catch(err){
+      it.status = 'error';
+      it.error = err.message || String(err);
+      failIdx = i;
+    }
+    renderOcrQueue();
+    if (failIdx >= 0) break;
+  }
+  ocrBusy = false;
+  renderOcrQueue();
+  if (failIdx >= 0){
+    $('ocrStatus').textContent = `第 ${failIdx + 1} 页识谱失败：${ocrQueue[failIdx].name}。前面的页已保留；修正后可重新点「开始识谱」。`;
+    alert('第 ' + (failIdx + 1) + ' 页识谱失败：\n' + ocrQueue[failIdx].name + '\n' + ocrQueue[failIdx].error + '\n\n前面的页已保留。');
+    return;
+  }
+  mergeOcrQueueIntoSource();
+}
+
+/* ============================================================
+   7.x 原图 ↔ 排谱 并排对照
+   ============================================================ */
+let cmpSrcIdx = 0, cmpScoreIdx = 0;
+function renderCompareSource(){
+  const it = ocrQueue[cmpSrcIdx];
+  if (!it) return;
+  const img = $('cmpSourceImg'), pdf = $('cmpSourcePdf');
+  if (it.kind === 'pdf'){
+    img.style.display = 'none'; img.removeAttribute('src');
+    pdf.style.display = 'block'; pdf.src = it.url;
+  } else {
+    pdf.style.display = 'none'; pdf.removeAttribute('src');
+    img.style.display = 'block'; img.src = it.url; img.alt = it.name || '识谱原图';
+  }
+  $('cmpSourceLabel').textContent = `原图 ${cmpSrcIdx + 1}/${ocrQueue.length}`;
+  $('cmpSourceLabel').title = it.name || '';
+  $('btnCmpSourcePrev').disabled = cmpSrcIdx <= 0;
+  $('btnCmpSourceNext').disabled = cmpSrcIdx >= ocrQueue.length - 1;
+}
+function renderCompareScore(){
+  const svgs = [...document.querySelectorAll('#pagesWrap > .page svg')];
+  if (!svgs.length || !document.querySelector('#pagesWrap .measure-hit')) return;
+  cmpScoreIdx = Math.max(0, Math.min(cmpScoreIdx, svgs.length - 1));
+  const page = $('cmpScorePage');
+  page.innerHTML = '';
+  page.appendChild(svgs[cmpScoreIdx].cloneNode(true));
+  $('cmpScoreLabel').textContent = `排谱 ${cmpScoreIdx + 1}/${svgs.length}`;
+  $('btnCmpScorePrev').disabled = cmpScoreIdx <= 0;
+  $('btnCmpScoreNext').disabled = cmpScoreIdx >= svgs.length - 1;
+}
+function openCompare(){
+  if (!ocrQueue.length){ alert('还没有识谱原图：先添加图片 / PDF 并识谱。'); return; }
+  if (!document.querySelector('#pagesWrap .measure-hit')){
+    alert('当前右侧不是排好的谱面，请先点「生成谱面」再对照。'); return;
+  }
+  cmpSrcIdx = 0; cmpScoreIdx = 0;
+  $('compareModal').classList.add('on');
+  renderCompareSource();
+  renderCompareScore();
+}
+function closeCompare(){
+  $('compareModal').classList.remove('on');
+  $('cmpSourceImg').removeAttribute('src');
+  $('cmpSourcePdf').removeAttribute('src');
+  $('cmpScorePage').innerHTML = '';
+}
+$('btnCompare').addEventListener('click', openCompare);
+$('btnCompareClose').addEventListener('click', closeCompare);
+$('compareModal').addEventListener('click', e => { if (e.target.id === 'compareModal') closeCompare(); });
+$('btnCmpSourcePrev').addEventListener('click', () => { if (cmpSrcIdx > 0){ cmpSrcIdx--; renderCompareSource(); } });
+$('btnCmpSourceNext').addEventListener('click', () => { if (cmpSrcIdx < ocrQueue.length - 1){ cmpSrcIdx++; renderCompareSource(); } });
+$('btnCmpScorePrev').addEventListener('click', () => { if (cmpScoreIdx > 0){ cmpScoreIdx--; renderCompareScore(); } });
+$('btnCmpScoreNext').addEventListener('click', () => { cmpScoreIdx++; renderCompareScore(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('compareModal').classList.contains('on')) closeCompare();
+});
+
+/* ============================================================
+   8. 事件
+   ============================================================ */
+function fillKeySelect(){
+  const opts = ['<option value="auto">自动</option>'];
+  for (let pc = 0; pc < 12; pc++){
+    opts.push(`<option value="${pc}">${PC_NAME[pc]} 调指法</option>`);
+  }
+  $('selKey').innerHTML = opts.join('');
+}
+fillKeySelect();
+
+/* 页边距（mm）：四边可调，写入 localStorage。上边距是版心最上沿到纸边的距离（首页含标题）；
+   首页还会在内容上方排标题区。 */
+const MARGIN_INPUT_IDS = { top:'mTop', right:'mRight', bottom:'mBottom', left:'mLeft' };
+function syncMarginInputs(){
+  for (const k in MARGIN_INPUT_IDS) $(MARGIN_INPUT_IDS[k]).value = pageMargins[k];
+}
+function saveMarginSettings(){
+  try { appStorage.setItem('ocarina12.pageMargins.v1', JSON.stringify(pageMargins)); } catch(e){}
+}
+syncMarginInputs();
+for (const k in MARGIN_INPUT_IDS){
+  $(MARGIN_INPUT_IDS[k]).addEventListener('change', e => {
+    if (e.target.value.trim() === ''){ e.target.value = pageMargins[k]; return; }
+    let v = Number(e.target.value);
+    if (!Number.isFinite(v)){ e.target.value = pageMargins[k]; return; }
+    v = Math.max(MARGIN_MIN, Math.min(MARGIN_MAX, Math.round(v * 10) / 10));
+    pageMargins[k] = v;
+    e.target.value = v;
+    saveMarginSettings();
+    renderAll();
+  });
+}
+$('btnMarginReset').addEventListener('click', () => {
+  pageMargins = { ...DEFAULT_PAGE_MARGINS };
+  syncMarginInputs();
+  saveMarginSettings();
+  renderAll();
+});
+
+/* 左右分栏：拖动中间的手柄调整左侧面板宽度，双击恢复 400px；也可聚焦手柄用 ← → 调。 */
+(() => {
+  const panel = $('panel'), resizer = $('panelResizer');
+  const PANEL_MIN = 260, STAGE_MIN = 320, PANEL_DEFAULT = 400;
+  const PANEL_STORE = 'ocarina12.panelWidth.v1';
+  let drag = null;
+  const maxWidth = () => Math.max(PANEL_MIN, window.innerWidth - STAGE_MIN);
+  const clampWidth = w => Math.min(maxWidth(), Math.max(PANEL_MIN, w));
+  function setPanelWidth(w, persist){
+    w = clampWidth(w);
+    panel.style.width = w + 'px';
+    resizer.setAttribute('aria-valuenow', String(Math.round(w)));
+    if (persist) try { appStorage.setItem(PANEL_STORE, String(Math.round(w))); } catch(e){}
+  }
+  try { const saved = +appStorage.getItem(PANEL_STORE); if (Number.isFinite(saved) && saved > 0) setPanelWidth(saved, false); } catch(e){}
+  resizer.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    drag = { id: e.pointerId, startX: e.clientX, startW: panel.getBoundingClientRect().width };
+    document.body.classList.add('resizing-panel');
+    try { resizer.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    setPanelWidth(drag.startW + e.clientX - drag.startX, false);
+  });
+  const finishDrag = e => {
+    document.body.classList.remove('resizing-panel');
+    if (!drag) return;
+    const pointerId = drag.id;
+    drag = null;
+    setPanelWidth(panel.getBoundingClientRect().width, true);
+    try { if (resizer.hasPointerCapture(pointerId)) resizer.releasePointerCapture(pointerId); } catch(err){}
+  };
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+  window.addEventListener('blur', finishDrag);
+  resizer.addEventListener('lostpointercapture', finishDrag);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) finishDrag(); });
+  resizer.addEventListener('dblclick', () => setPanelWidth(PANEL_DEFAULT, true));
+  resizer.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    setPanelWidth(panel.getBoundingClientRect().width + (e.key === 'ArrowRight' ? 20 : -20), true);
+  });
+  window.addEventListener('resize', () => setPanelWidth(panel.getBoundingClientRect().width, false));
+})();
+
+$('selKey').addEventListener('change', e => {
+  forcedKeyPc = e.target.value === 'auto' ? null : +e.target.value;
+  renderAll();
+});
+$('btnRender').addEventListener('click', renderAll);
+$('chkFadeRests').addEventListener('change', e => { fadeRests = e.target.checked; renderAll(); });
+$('btnSample').addEventListener('click', () => { forcedKeyPc = null; $('selKey').value = 'auto'; replaceSourceText(SAMPLE); });
+$('btnSampleFeatures').addEventListener('click', () => { forcedKeyPc = null; $('selKey').value = 'auto'; replaceSourceText(SAMPLE_FEATURES); });
+$('btnOcr').addEventListener('click', () => $('ocrFile').click());
+$('ocrFile').addEventListener('change', e => {
+  addOcrFiles(e.target.files);
+  e.target.value = '';
+});
+$('btnOcrStart').addEventListener('click', runOcrQueue);
+$('btnOcrMerge').addEventListener('click', mergeOcrQueueIntoSource);
+$('btnOcrClear').addEventListener('click', clearOcrQueue);
+$('ocrQueue').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-ocr-act]');
+  if (!btn) return;
+  const row = btn.closest('.ocr-item');
+  if (!row) return;
+  const id = +row.dataset.ocrId;
+  const act = btn.dataset.ocrAct;
+  if (act === 'up') moveOcrItem(id, -1);
+  else if (act === 'down') moveOcrItem(id, 1);
+  else if (act === 'del') removeOcrItem(id);
+});
+$('ocrQueue').addEventListener('dragstart', e => {
+  const row = e.target.closest('.ocr-item');
+  if (!row || ocrBusy){ e.preventDefault(); return; }
+  ocrDragId = +row.dataset.ocrId;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', 'ocr-page:' + ocrDragId);
+  row.classList.add('dragging');
+});
+$('ocrQueue').addEventListener('dragover', e => {
+  if (ocrDragId === null) return;
+  const row = e.target.closest('.ocr-item');
+  if (!row) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('#ocrQueue .ocr-item.ocr-over').forEach(el => el.classList.remove('ocr-over'));
+  row.classList.add('ocr-over');
+});
+$('ocrQueue').addEventListener('drop', e => {
+  if (ocrDragId === null) return;
+  const row = e.target.closest('.ocr-item');
+  if (!row) return;
+  e.preventDefault();
+  e.stopPropagation();
+  reorderOcrItem(ocrDragId, +row.dataset.ocrId);
+  ocrDragId = null;
+});
+$('ocrQueue').addEventListener('dragend', e => {
+  const row = e.target.closest('.ocr-item');
+  if (row) row.classList.remove('dragging');
+  document.querySelectorAll('#ocrQueue .ocr-item.ocr-over').forEach(el => el.classList.remove('ocr-over'));
+  setTimeout(() => { ocrDragId = null; }, 0);
+});
+
+/* 把图片 / PDF 拖到网页任意处即可加入识谱队列（拖内部页面排序不会触发这里）。 */
+function dragHasFiles(e){
+  return !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).some(t => String(t).toLowerCase() === 'files'));
+}
+window.addEventListener('dragenter', e => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  fileDragDepth++;
+  $('dropOverlay').classList.add('on');
+});
+window.addEventListener('dragover', e => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  $('dropOverlay').classList.add('on');
+});
+window.addEventListener('dragleave', e => {
+  if (!dragHasFiles(e)) return;
+  fileDragDepth = Math.max(0, fileDragDepth - 1);
+  if (!fileDragDepth) $('dropOverlay').classList.remove('on');
+});
+window.addEventListener('drop', e => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  fileDragDepth = 0;
+  $('dropOverlay').classList.remove('on');
+  addOcrFiles(e.dataTransfer.files);
+});
+$('btnPng').addEventListener('click', exportPNG);
+$('btnLongPng').addEventListener('click', exportLongPNG);
+$('btnPdfDownload').addEventListener('click', exportPDFDownload);
+$('btnPdf').addEventListener('click', () => window.print());
+$('btnFingering').addEventListener('click', openFingering);
+$('btnChart').addEventListener('click', showChart);
+$('btnDraw').addEventListener('click', () => window.open('draw.html', '_blank'));
+$('btnImport').addEventListener('click', () => $('iconFile').click());
+$('iconFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const o = JSON.parse(reader.result);
+      if (!o.body || !o.holes) throw new Error('不是图标 JSON');
+      CUSTOM_ICON = o;
+      try { appStorage.setItem('ocarina12.icon.v1', JSON.stringify(o)); } catch(err){}
+      renderAll();
+    }catch(err){
+      alert('导入失败：' + err.message);
+    }
+  };
+  reader.readAsText(f);
+});
+$('btnCloseFingering').addEventListener('click', closeFingering);
+$('btnResetFingering').addEventListener('click', () => { FINGERING = defaultFingering(); saveFingering(); openFingering(); });
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeFingering(); });
+$('src').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); renderAll(); } });
+$('src').addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z'){ e.preventDefault(); if (e.shiftKey) redoSource(); else undoSource(); }
+  else if (k === 'y'){ e.preventDefault(); redoSource(); }
+});
+let inputTimer = null;
+$('src').addEventListener('input', () => {
+  scheduleSourceHistory();
+  scheduleDraftSave();
+  clearTimeout(inputTimer);
+  inputTimer = setTimeout(renderAll, 350);
+});
+
+const savedDraft = readSavedDraft();
+if (savedDraft){
+  $('src').value = savedDraft.text;
+  showDraftState(savedDraft.savedAt, true);
+} else {
+  $('src').value = SAMPLE;
+}
+window.addEventListener('storage', e => {
+  if (e.key === 'ocarina12.icon.v1'){
+    try { CUSTOM_ICON = e.newValue ? JSON.parse(e.newValue) : BUILTIN_ICON; } catch(err){ CUSTOM_ICON = BUILTIN_ICON; }
+    renderAll();
+  }
+});
+if (location.hash.startsWith('#s=')){
+  try { $('src').value = decodeURIComponent(location.hash.slice(3)); } catch(e){}
+} else if (location.hash === '#mod'){
+  $('src').value = SAMPLE_MOD;
+}
+resetSourceHistory($('src').value);
+initSettingsUI();
+initHistoryUI();
+// 从图标画板窗口保存后回到主窗口时，自动重新读取自定义图标，无需刷新页面。
+window.addEventListener('focus', () => {
+  try{
+    const raw = appStorage.getItem('ocarina12.icon.v1');
+    const o = raw ? JSON.parse(raw) : null;
+    const next = (o && o.body && o.holes) ? o : BUILTIN_ICON;
+    if (JSON.stringify(next) !== JSON.stringify(CUSTOM_ICON)){
+      CUSTOM_ICON = next; iconBBoxCache = null; renderAll();
+    }
+  }catch(e){}
+});
+renderAll();
+window.addEventListener('beforeunload', () => {
+  saveDraftNow();
+  if (historyCaptureTimer) captureHistoryNow();
+});
+if (location.hash === '#chart') showChart();
+})();
+</script>
+</body>
+</html>

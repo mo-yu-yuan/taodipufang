@@ -1,0 +1,15 @@
+# 依赖与构建产物
+node_modules/
+dist/
+*.log
+
+# 本机临时文件和回归测试脚本
+_work/
+_tmp/
+实验性安装/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
