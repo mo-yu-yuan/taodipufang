@@ -761,6 +761,8 @@ function parseScore(text){
   const tokens = [];
   for (const seg of segments){
     if (seg.music != null){
+      // 保留换行边界：歌词优先对齐到紧前一行谱，而不是把前奏/间奏行也算进去。
+      tokens.push({ lineStart: true, hardBreak: /\$\s*$/.test(seg.music) });
       for (const t of seg.music.replace(/[()]/g, ' $& ').split(/\s+/).filter(Boolean)) tokens.push(t);
     } else if (seg.lyrics != null){
       tokens.push({ lyrics: seg.lyrics });
@@ -797,8 +799,15 @@ function parseScore(text){
 
   const noteLog = [];
   let lyricStart = 0, lyricEnd = 0, lyricVerse = 0, lyricGroupActive = false;
+  let currentLineStart = 0, currentLineSeq = 0, lastLyricSeq = -1, currentLineHardBreak = false;
 
   for (const rawTok of tokens){
+    if (typeof rawTok === 'object' && rawTok.lineStart){
+      currentLineStart = noteLog.length;
+      currentLineSeq++;
+      currentLineHardBreak = !!rawTok.hardBreak;
+      continue;
+    }
     // 歌词行：一段音符之后的第一条 w: 行是这一段的第 1 行歌词；
     // 紧跟着再写一条 w: 行（中间没有新音符）就是同一段的第 2 行歌词（第二段词）。
     if (typeof rawTok === 'object' && rawTok.lyrics != null){
@@ -808,11 +817,28 @@ function parseScore(text){
         if (/\s/.test(ch)) continue;
         slots.push(ch);
       }
-      if (!lyricGroupActive || noteLog.length > lyricEnd){
-        lyricStart = lyricEnd;
-        lyricEnd = noteLog.length;
+      const hasNewLine = currentLineSeq !== lastLyricSeq;
+      const hasNewNotes = noteLog.length > lyricEnd;
+      if (!lyricGroupActive || hasNewLine || hasNewNotes){
+        const blockStart = lyricEnd;
+        const blockEnd = noteLog.length;
+        const blockNotes = Math.max(0, blockEnd - blockStart);
+        const lastLineStart = Math.max(blockStart, currentLineStart);
+        const lastLineNotes = Math.max(0, blockEnd - lastLineStart);
+        let groupStart = blockStart;
+        // 前奏/间奏等没有歌词的谱行没有 w:：若自上次歌词以来有多个谱行，而歌词槽数
+        // 不超过紧前一行谱的音符数，就把歌词对齐到最后一行（前面的行留空）。
+        // 若歌词槽数等于整块音符数，仍按整块对齐，保留手写的跨行歌词。
+        if (hasNewLine && lastLineNotes > 0 && blockNotes > lastLineNotes){
+          if (slots.length === blockNotes) groupStart = blockStart;
+          else if (currentLineHardBreak) groupStart = lastLineStart;
+          else if (slots.length <= lastLineNotes) groupStart = lastLineStart;
+        }
+        lyricStart = groupStart;
+        lyricEnd = blockEnd;
         lyricVerse = 0;
         lyricGroupActive = true;
+        lastLyricSeq = currentLineSeq;
       }
       const notes = noteLog.slice(lyricStart, lyricEnd);
       const vi = lyricVerse++;
